@@ -1,0 +1,15 @@
+# https://lefthook.dev — hooks installés par `bun install` (script "prepare").
+pre-commit:
+  commands:
+    lint-staged:
+      run: bunx lint-staged
+
+commit-msg:
+  commands:
+    commitlint:
+      run: bunx commitlint --edit {1}
+
+pre-push:
+  commands:
+    typecheck:
+      run: bun run typecheck

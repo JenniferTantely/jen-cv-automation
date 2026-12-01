@@ -30,8 +30,8 @@ My resume as data, in French and English, turned into a web page and a PDF.
 
 ---
 
-> **Early stage.** The license and this page are in place; the application is not built yet.
-> Everything below describes what is planned.
+> **Early stage.** The project scaffold is in place; the resume itself is not built yet.
+> The features below describe what is planned.
 
 <div align="center">
 
@@ -101,14 +101,14 @@ flowchart LR
 
 ## Tech stack
 
-Planned, based on my own Next.js starter.
+Based on my own Next.js starter. Content validation and PDF generation are still to come.
 
 | Layer | Technologies |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
 | Content | Data files in the repository, validated with Zod |
 | PDF | Playwright |
-| Quality | Biome, Vitest, Playwright, Lefthook |
+| Quality | Biome, Vitest, Lefthook |
 | Tooling | Bun |
 
 No database and no sign-in for now: reviewing changes happens in pull requests.
@@ -119,7 +119,7 @@ No database and no sign-in for now: reviewing changes happens in pull requests.
 |---|---|---|
 | 1 | License | Done |
 | 2 | README | Done |
-| 3 | Project scaffold | Planned |
+| 3 | Project scaffold | Done |
 | 4 | Resume data and schema | Planned |
 | 5 | Resume page and PDF | Planned |
 | 6 | Design and deployment | Planned |
@@ -128,7 +128,22 @@ No database and no sign-in for now: reviewing changes happens in pull requests.
 
 ## Getting started
 
-Nothing to run yet. Setup instructions will come with the project scaffold.
+Prerequisites: Node.js 24 and Bun.
+
+```sh
+bun install      # also installs the git hooks
+bun run dev      # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Start the development server |
+| `bun run build` | Production build |
+| `bun run lint` | Check lint and formatting with Biome |
+| `bun run typecheck` | TypeScript |
+| `bun run knip` | Find unused code and dependencies |
+| `bun run test` | Unit tests (Vitest) |
+
 
 ## Credits
 
