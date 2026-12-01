@@ -108,7 +108,7 @@ Based on my own Next.js starter. Content validation and PDF generation are still
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
 | Content | Data files in the repository, validated with Zod |
 | PDF | Playwright |
-| Quality | Biome, Vitest, Playwright, Lefthook |
+| Quality | Biome, Vitest, Lefthook |
 | Tooling | Bun |
 
 No database and no sign-in for now: reviewing changes happens in pull requests.
@@ -143,9 +143,7 @@ bun run dev      # http://localhost:3000
 | `bun run typecheck` | TypeScript |
 | `bun run knip` | Find unused code and dependencies |
 | `bun run test` | Unit tests (Vitest) |
-| `bun run test:e2e` | End-to-end tests (Playwright) |
 
-The first end-to-end run needs a browser: `bunx playwright install chromium`.
 
 ## Credits
 
