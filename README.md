@@ -1,0 +1,141 @@
+<div align="center">
+
+<img src="docs/assets/banner.svg" alt="Jen CV Automation" width="900" />
+
+<br /><br />
+
+**Made by someone who would rather automate a resume than copy-paste it.**
+
+<br />
+
+<img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7c3aed?style=flat-square&labelColor=1e1733">
+<img alt="Personal content: all rights reserved" src="https://img.shields.io/badge/content-all%20rights%20reserved-a78bfa?style=flat-square&labelColor=1e1733">
+<img alt="Status: in progress" src="https://img.shields.io/badge/status-in%20progress-fbbf24?style=flat-square&labelColor=1e1733">
+
+<br /><br />
+
+# Write it once. Keep it current.
+
+### No Word file. No copies to keep in sync. Just one source.
+
+My resume as data, in French and English, turned into a web page and a PDF.
+
+<br />
+
+<a href="#roadmap">Roadmap</a> ·
+<a href="#how-it-works">How it works</a> ·
+<a href="https://portfolio-jennifer.vercel.app/">Portfolio</a>
+
+</div>
+
+---
+
+> **Early stage.** The license and this page are in place; the application is not built yet.
+> Everything below describes what is planned.
+
+<div align="center">
+
+## What it will do
+
+</div>
+
+<img src="docs/assets/flow.svg" alt="Planned flow: resume data, validation, web page, PDF, portfolio" width="980" />
+
+<br />
+
+<table align="center">
+  <tr>
+    <td align="center" width="33%"><b>One source</b><br /><sub>The resume lives as structured data, versioned with git</sub></td>
+    <td align="center" width="33%"><b>Checked content</b><br /><sub>A schema rejects a missing or unknown field before it ships</sub></td>
+    <td align="center" width="33%"><b>Two languages</b><br /><sub>French and English, side by side</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Web and PDF</b><br /><sub>The same content, as a page and as a one-page A4 document</sub></td>
+    <td align="center"><b>Portfolio sync</b><br /><sub>My portfolio serves the latest version</sub></td>
+    <td align="center"><b>Assisted updates</b><br /><sub>Later: an LLM drafts a change, I review it before it goes live</sub></td>
+  </tr>
+</table>
+
+<div align="center">
+
+## Why not a Word document
+
+</div>
+
+<table align="center">
+  <tr><th>A resume in a document</th><th>This project</th></tr>
+  <tr><td>One file per language, drifting apart</td><td>Both languages validated by the same schema</td></tr>
+  <tr><td>Layout breaks when the text changes</td><td>Content and layout are separate</td></tr>
+  <tr><td>"final_v3_really_final.docx"</td><td>A readable git history</td></tr>
+  <tr><td>Export and upload by hand</td><td>The PDF is built from the source</td></tr>
+  <tr><td>The portfolio is updated later, or never</td><td>The portfolio follows</td></tr>
+</table>
+
+<div align="center">
+
+## Made to feel good
+
+</div>
+
+- **Bilingual**: French and English.
+- **My own look**: the violet, the typography and the butterfly of my portfolio.
+- **ATS friendly**: a single-column PDF with selectable text.
+- **Accessible**: the web page is meant to be checked in both light and dark themes.
+
+## How it works
+
+```mermaid
+flowchart LR
+  Data["Resume data<br/>FR and EN"] --> Schema["Zod validation"]
+  Schema --> Page["Next.js page"]
+  Page -->|"printed by Playwright"| PDF["A4 PDF"]
+  PDF --> Portfolio["Portfolio"]
+  LLM["LLM (later)"] -.->|"pull request"| Review["My review"]
+  Review -.-> Data
+```
+
+1. **Edit** the resume data.
+2. **Validate** it against the schema.
+3. **Build** the web page, then print it to PDF.
+4. **Publish**, and the portfolio picks it up.
+
+## Tech stack
+
+Planned, based on my own Next.js starter.
+
+| Layer | Technologies |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
+| Content | Data files in the repository, validated with Zod |
+| PDF | Playwright |
+| Quality | Biome, Vitest, Playwright, Lefthook |
+| Tooling | Bun |
+
+No database and no sign-in for now: reviewing changes happens in pull requests.
+
+## Roadmap
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | License | Done |
+| 2 | README | Done |
+| 3 | Project scaffold | Planned |
+| 4 | Resume data and schema | Planned |
+| 5 | Resume page and PDF | Planned |
+| 6 | Design and deployment | Planned |
+| 7 | Portfolio sync | Planned |
+| 8 | LLM-assisted updates | Later |
+
+## Getting started
+
+Nothing to run yet. Setup instructions will come with the project scaffold.
+
+## Credits
+
+Designed and built by Jennifer Rafatro. The idea of a resume generated from data was inspired by
+[Lissy93/cv](https://github.com/Lissy93/cv); no code is copied from it.
+
+## License
+
+The code is licensed under [AGPL-3.0-only](LICENSE).
+My personal content (resume, photo, name, logo) is [not covered by it](CONTENT-LICENSE.md): all rights reserved.
