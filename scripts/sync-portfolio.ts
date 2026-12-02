@@ -1,6 +1,6 @@
 // Copies the built resume PDFs into the portfolio, which serves them from public/docs/.
 //
-//   CV_PHONE="..." bun run pdf && bun run sync
+//   bun run pdf && bun run sync
 //   PORTFOLIO_DIR=/path/to/portfolio bun run sync     # default: ../portfolio-jennifer
 //
 // It only copies files: reviewing and committing the change in the portfolio stays manual.

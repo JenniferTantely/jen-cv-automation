@@ -123,7 +123,7 @@ The content lives in [`content/`](content), one file per language:
 
 Edit both, then run `bun run test`. A [Zod schema](src/lib/resume/schema.ts) rejects a missing, empty or unknown field, and a test checks that both languages tell the same facts: same employers, same projects, same stacks.
 
-The phone number is never stored in the repository. It is added only when the PDF is built.
+The phone number is never stored in the repository. It is read from `.env.local` and added only when the PDF is built.
 
 ## Building the PDFs
 
@@ -131,9 +131,10 @@ The phone number is never stored in the repository. It is added only when the PD
 bunx playwright install chromium     # once
 bun run build
 bun run pdf                          # out/cv_jennifer_fr.pdf and out/cv_jennifer_en.pdf
-CV_PHONE="..." bun run pdf           # same, with a phone number in the PDF only
 bun run sync                         # copy both PDFs into ../portfolio-jennifer/public/docs
 ```
+
+To put a phone number in the PDFs, copy [`.env.example`](.env.example) to `.env.local` and fill in `CV_PHONE`. Git ignores that file and Bun loads it by itself, so the number never reaches the repository or the web page. Without it the PDFs have no phone number, which is what the CI builds.
 
 The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). The build fails if a resume does not fit on one A4 page. The CI builds the PDFs without a phone number and keeps them as an artifact.
 
