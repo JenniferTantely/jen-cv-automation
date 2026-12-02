@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "knip": "knip",
     "prepare": "git rev-parse --git-dir > /dev/null 2>&1 && lefthook install || true",
-    "pdf": "bun run scripts/build-pdf.ts"
+    "pdf": "bun run scripts/build-pdf.ts",
+    "sync": "bun run scripts/sync-portfolio.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
