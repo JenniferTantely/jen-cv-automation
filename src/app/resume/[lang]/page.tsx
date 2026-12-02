@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { OverflowWarning } from "@/components/resume/overflow-warning";
 import { Resume } from "@/components/resume/resume";
 import { loadResume } from "@/lib/resume/load";
 import { resumeSchema } from "@/lib/resume/schema";
@@ -29,6 +30,7 @@ export default async function ResumePage(props: PageProps<"/resume/[lang]">) {
 
   return (
     <div className="flex flex-1 justify-center bg-neutral-300 py-8 print:bg-white print:py-0">
+      <OverflowWarning />
       <div className="shadow-lg print:shadow-none">
         <Resume resume={loadResume(lang)} />
       </div>

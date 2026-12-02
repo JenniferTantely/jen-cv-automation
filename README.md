@@ -136,7 +136,7 @@ bun run sync                         # copy both PDFs into ../portfolio-jennifer
 
 To put a phone number in the PDFs, copy [`.env.example`](.env.example) to `.env.local` and fill in `CV_PHONE`. Git ignores that file and Bun loads it by itself, so the number never reaches the repository or the web page. Without it the PDFs have no phone number, which is what the CI builds.
 
-The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). The build fails if a resume does not fit on one A4 page. The CI builds the PDFs without a phone number and keeps them as an artifact.
+The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). While you edit, the dev page shows a red banner as soon as a resume goes past one A4 page, and the PDF build fails if it does. The CI builds the PDFs without a phone number and keeps them as an artifact.
 
 `bun run sync` only copies files. It warns if `content/` has uncommitted changes, and reminds you to commit the new PDFs in the portfolio, which stays a manual step. The PDFs in the CI artifact have no phone number, so the ones for the portfolio are built locally.
 
