@@ -30,7 +30,8 @@ My resume as data, in French and English, turned into a web page and a PDF.
 
 ---
 
-> **Early stage.** The validated resume data, the resume page and the PDF generation work; the design polish, deployment and portfolio sync are still to come.
+> **Early stage.** The validated resume data, the PDF generation and the copy to my portfolio work.
+> LLM-assisted updates are still to come.
 > The features below describe what is planned.
 
 <div align="center">
@@ -50,8 +51,8 @@ My resume as data, in French and English, turned into a web page and a PDF.
     <td align="center" width="33%"><b>Two languages</b><br /><sub>French and English, side by side</sub></td>
   </tr>
   <tr>
-    <td align="center"><b>Web and PDF</b><br /><sub>The same content, as a page and as a one-page A4 document</sub></td>
-    <td align="center"><b>Portfolio sync</b><br /><sub>My portfolio serves the latest version</sub></td>
+    <td align="center"><b>One-page PDF</b><br /><sub>Printed from a resume page that only lives on my machine</sub></td>
+    <td align="center"><b>Portfolio sync</b><br /><sub>One command copies the PDFs into my portfolio</sub></td>
     <td align="center"><b>Assisted updates</b><br /><sub>Later: an LLM drafts a change, I review it before it goes live</sub></td>
   </tr>
 </table>
@@ -78,9 +79,9 @@ My resume as data, in French and English, turned into a web page and a PDF.
 </div>
 
 - **Bilingual**: French and English.
-- **My own look**: the violet, the typography and the butterfly of my portfolio.
+- **My own look**: the same layout, violet and photo as the resume on my portfolio.
 - **ATS friendly**: a single-column PDF with selectable text.
-- **Accessible**: the web page is meant to be checked in both light and dark themes.
+- **Private by default**: the resume page is a behind-the-scenes tool, not a public site. It is not indexed, and the phone number never reaches it.
 
 ## How it works
 
@@ -131,9 +132,12 @@ bunx playwright install chromium     # once
 bun run build
 bun run pdf                          # out/cv_jennifer_fr.pdf and out/cv_jennifer_en.pdf
 CV_PHONE="..." bun run pdf           # same, with a phone number in the PDF only
+bun run sync                         # copy both PDFs into ../portfolio-jennifer/public/docs
 ```
 
 The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). The build fails if a resume does not fit on one A4 page. The CI builds the PDFs without a phone number and keeps them as an artifact.
+
+`bun run sync` only copies files. Reviewing and committing the new PDFs in the portfolio stays a manual step. The PDFs in the CI artifact have no phone number, so the ones for the portfolio are built locally.
 
 ## Roadmap
 
@@ -144,8 +148,8 @@ The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). The
 | 3 | Project scaffold | Done |
 | 4 | Resume data and schema | Done |
 | 5 | Resume page and PDF | Done |
-| 6 | Design and deployment | Planned |
-| 7 | Portfolio sync | Planned |
+| 6 | Design and deployment | Dropped: the page is a tool, not a public site |
+| 7 | Portfolio sync | Done |
 | 8 | LLM-assisted updates | Later |
 
 ## Getting started
