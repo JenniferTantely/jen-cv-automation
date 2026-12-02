@@ -217,3 +217,26 @@ body {
     filter: blur(8px);
   }
 }
+
+/* Demo --------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-flow {
+    animation: demo-flow 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes demo-flow {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(4.5rem);
+  }
+}

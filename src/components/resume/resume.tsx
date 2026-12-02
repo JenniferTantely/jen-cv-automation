@@ -29,7 +29,13 @@ function EntryList({ entries }: { entries: Entry[] }) {
  * One A4 page. The phone number is not part of the data: the PDF build fills the empty
  * `data-phone-slot` element, so the web page never carries it.
  */
-export function Resume({ resume }: { resume: ResumeData }) {
+export function Resume({
+  resume,
+  photo = "/assets/photo.png",
+}: {
+  resume: ResumeData;
+  photo?: string;
+}) {
   const { basics } = resume;
   const labels = resumeLabels[resume.lang];
 
@@ -39,7 +45,7 @@ export function Resume({ resume }: { resume: ResumeData }) {
       <header>
         <Image
           className="photo"
-          src="/assets/photo.png"
+          src={photo}
           alt={basics.name}
           width={315}
           height={315}

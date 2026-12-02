@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 315 315" role="img" aria-label="Butterfly avatar">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e1065"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#ddd6fe"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="315" height="315" fill="url(#bg)"/>
+  <g transform="translate(57 70) scale(3.35)">
+    <g fill="url(#wing)" stroke="#ede9fe" stroke-width="0.6" stroke-linejoin="round">
+      <path d="M30 35L9 1L4 6L2 15L6 24L17 31Z"/>
+      <path d="M30 37L12 30L6 34L8 41L15 47L23 45Z"/>
+      <g transform="matrix(-0.8 0 0 0.92 54 3)">
+        <path d="M30 35L9 1L4 6L2 15L6 24L17 31Z"/>
+        <path d="M30 37L12 30L6 34L8 41L15 47L23 45Z"/>
+      </g>
+    </g>
+    <path d="M30 32L31.2 36L30 44L28.8 36Z" fill="#2e1065"/>
+  </g>
+</svg>
