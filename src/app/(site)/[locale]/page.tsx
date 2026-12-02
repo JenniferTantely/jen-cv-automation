@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { Cta } from "@/components/showcase/cta";
 import { Demo } from "@/components/showcase/demo";
+import { Footer } from "@/components/showcase/footer";
 import { Hero } from "@/components/showcase/hero";
 import { HowItWorks } from "@/components/showcase/how-it-works";
 import { Nav } from "@/components/showcase/nav";
@@ -21,7 +23,9 @@ export default async function Home(props: PageProps<"/[locale]">) {
         <HowItWorks t={t.how} />
         <Why t={t.why} />
         <Demo t={t.demo} resume={sample.resume} source={sample.source} />
+        <Cta t={t.cta} />
       </main>
+      <Footer t={t.footer} />
     </>
   );
 }

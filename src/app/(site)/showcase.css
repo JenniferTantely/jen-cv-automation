@@ -240,3 +240,24 @@ body {
     transform: translateX(4.5rem);
   }
 }
+
+/* Closing word ------------------------------------------------------------------------- */
+
+/* Each letter sharpens a little after the previous one (--i is its position). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cta-letter {
+      animation: cta-letter linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i) * 4%) entry calc(35% + var(--i) * 4%);
+    }
+  }
+}
+
+@keyframes cta-letter {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(0.25em);
+  }
+}
