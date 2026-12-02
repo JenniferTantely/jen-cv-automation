@@ -30,7 +30,7 @@ My resume as data, in French and English, turned into a web page and a PDF.
 
 ---
 
-> **Early stage.** The scaffold and the validated resume data are in place; the resume page and the PDF are not built yet.
+> **Early stage.** The validated resume data, the resume page and the PDF generation work; the design polish, deployment and portfolio sync are still to come.
 > The features below describe what is planned.
 
 <div align="center">
@@ -122,7 +122,18 @@ The content lives in [`content/`](content), one file per language:
 
 Edit both, then run `bun run test`. A [Zod schema](src/lib/resume/schema.ts) rejects a missing, empty or unknown field, and a test checks that both languages tell the same facts: same employers, same projects, same stacks.
 
-The phone number is never stored in the repository: it will be added when the PDF is built.
+The phone number is never stored in the repository. It is added only when the PDF is built.
+
+## Building the PDFs
+
+```sh
+bunx playwright install chromium     # once
+bun run build
+bun run pdf                          # out/cv_jennifer_fr.pdf and out/cv_jennifer_en.pdf
+CV_PHONE="..." bun run pdf           # same, with a phone number in the PDF only
+```
+
+The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). The build fails if a resume does not fit on one A4 page. The CI builds the PDFs without a phone number and keeps them as an artifact.
 
 ## Roadmap
 
@@ -132,7 +143,7 @@ The phone number is never stored in the repository: it will be added when the PD
 | 2 | README | Done |
 | 3 | Project scaffold | Done |
 | 4 | Resume data and schema | Done |
-| 5 | Resume page and PDF | Planned |
+| 5 | Resume page and PDF | Done |
 | 6 | Design and deployment | Planned |
 | 7 | Portfolio sync | Planned |
 | 8 | LLM-assisted updates | Later |
@@ -154,6 +165,7 @@ bun run dev      # http://localhost:3000
 | `bun run typecheck` | TypeScript |
 | `bun run knip` | Find unused code and dependencies |
 | `bun run test` | Unit tests (Vitest) |
+| `bun run pdf` | Print the resume PDFs (after a build) |
 
 
 ## Credits
