@@ -97,3 +97,63 @@ body {
     transform: translate(var(--dx), var(--dy));
   }
 }
+
+/* Hero ---------------------------------------------------------------------------------- */
+
+/* A pane of grid that fades out toward its edges, like the portfolio sections. */
+.showcase-grid {
+  background-image:
+    linear-gradient(rgb(167 139 250 / 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(167 139 250 / 0.13) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(closest-side at 50% 40%, #000 0%, transparent 100%);
+}
+
+.hero-haze {
+  background: radial-gradient(closest-side, rgb(139 92 246 / 0.38), transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Each butterfly drifts on its own (inner element) while the whole layer scrolls
+     at its own speed (outer element): the depth of the parallax. */
+  .hero-float {
+    animation: hero-bob 7s ease-in-out infinite alternate;
+  }
+
+  .rise-in {
+    animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes hero-bob {
+  from {
+    transform: translate3d(0, 0, 0) rotate(var(--tilt));
+  }
+  to {
+    transform: translate3d(var(--sway), -26px, 0) rotate(calc(var(--tilt) * -1));
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-parallax {
+      animation: hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+@keyframes hero-parallax {
+  to {
+    transform: translateY(calc(var(--depth) * -1px));
+  }
+}

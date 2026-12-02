@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { Dictionary } from "@/lib/showcase/dictionaries/en";
 import { type Locale, otherLocale } from "@/lib/showcase/i18n";
+import { REPOSITORY_URL } from "@/lib/showcase/site";
 import { Butterfly } from "./butterfly";
-
-const REPOSITORY_URL = "https://github.com/JenniferTantely/jen-cv-automation";
 
 const link =
   "rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:text-white focus-visible:text-white";
