@@ -1,7 +1,7 @@
 // Prints the resume pages to A4 PDFs in out/.
 //
 //   bun run build && bun run pdf
-//   CV_PHONE="..." bun run pdf      # adds a phone number to the PDF only
+//   CV_PHONE=... in .env.local      # adds a phone number to the PDF only (see .env.example)
 //
 // The phone number is injected into the page in the browser: it is never in the repository,
 // in the data files, in a URL or on the web page itself.
