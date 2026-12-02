@@ -89,7 +89,11 @@ export const fr: Dictionary = {
     button: "Voir le dépôt",
   },
   footer: {
-    made: "Créé par Jennifer Rafatro",
+    made: "Créé par",
+    linksLabel: "Liens personnels",
+    portfolio: "Portfolio",
+    github: "GitHub",
+    linkedin: "LinkedIn",
     license: "Code : AGPL-3.0. Contenu personnel : tous droits réservés.",
   },
 };

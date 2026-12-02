@@ -87,7 +87,11 @@ export const en = {
     button: "View the repository",
   },
   footer: {
-    made: "Made by Jennifer Rafatro",
+    made: "Made by",
+    linksLabel: "Personal links",
+    portfolio: "Portfolio",
+    github: "GitHub",
+    linkedin: "LinkedIn",
     license: "Code: AGPL-3.0. Personal content: all rights reserved.",
   },
 };
