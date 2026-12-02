@@ -195,8 +195,7 @@ bun run dev      # http://localhost:3000
 
 ## Credits
 
-Designed and built by Jennifer Rafatro. The idea of a resume generated from data was inspired by
-[Lissy93/cv](https://github.com/Lissy93/cv); no code is copied from it.
+Designed and built by Jennifer Rafatro.
 
 ## License
 
