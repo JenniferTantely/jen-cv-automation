@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Jen CV Automation" width="900" />
+<img src="docs/assets/icon.svg" alt="jen-cv-automation" width="128" />
 
 <br /><br />
 
@@ -10,7 +10,7 @@
 
 <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7c3aed?style=flat-square&labelColor=1e1733">
 <img alt="Personal content: all rights reserved" src="https://img.shields.io/badge/content-all%20rights%20reserved-a78bfa?style=flat-square&labelColor=1e1733">
-<img alt="Status: in progress" src="https://img.shields.io/badge/status-in%20progress-fbbf24?style=flat-square&labelColor=1e1733">
+<img alt="Status: usable" src="https://img.shields.io/badge/status-usable-34d399?style=flat-square&labelColor=1e1733">
 
 <br /><br />
 
@@ -24,23 +24,23 @@ My resume as data, in French and English, turned into a web page and a PDF.
 
 <a href="#roadmap">Roadmap</a> ·
 <a href="#how-it-works">How it works</a> ·
+<a href="#the-showcase-site">Showcase</a> ·
 <a href="https://portfolio-jennifer.vercel.app/">Portfolio</a>
 
 </div>
 
 ---
 
-> **Early stage.** The validated resume data, the PDF generation and the copy to my portfolio work.
-> LLM-assisted updates are still to come.
-> The features below describe what is planned.
+> **Usable.** The validated resume data, the PDFs, the pull request to my portfolio and the showcase site work.
+> LLM-assisted updates and more languages are still to come.
 
 <div align="center">
 
-## What it will do
+## What it does
 
 </div>
 
-<img src="docs/assets/flow.svg" alt="Planned flow: resume data, validation, web page, PDF, portfolio" width="980" />
+<img src="docs/assets/flow.svg" alt="Flow: resume data, validation, web page, PDF, portfolio" width="980" />
 
 <br />
 
@@ -52,7 +52,7 @@ My resume as data, in French and English, turned into a web page and a PDF.
   </tr>
   <tr>
     <td align="center"><b>One-page PDF</b><br /><sub>Printed from a resume page that only lives on my machine</sub></td>
-    <td align="center"><b>Portfolio sync</b><br /><sub>One command copies the PDFs into my portfolio</sub></td>
+    <td align="center"><b>Portfolio sync</b><br /><sub>A GitHub Action opens a pull request in my portfolio with the new PDFs</sub></td>
     <td align="center"><b>Assisted updates</b><br /><sub>Later: an LLM drafts a change, I review it before it goes live</sub></td>
   </tr>
 </table>
@@ -81,7 +81,7 @@ My resume as data, in French and English, turned into a web page and a PDF.
 - **Bilingual**: French and English.
 - **My own look**: the same layout, violet and photo as the resume on my portfolio.
 - **ATS friendly**: a single-column PDF with selectable text.
-- **Private by default**: the resume page is a behind-the-scenes tool, not a public site. It is not indexed, and the phone number never reaches it.
+- **Private by default**: the real resume pages are a behind-the-scenes tool. They are not indexed, they answer 404 on the public site, and the phone number never reaches them. The public showcase only shows a fictional resume.
 
 ## How it works
 
@@ -90,7 +90,8 @@ flowchart LR
   Data["Resume data<br/>FR and EN"] --> Schema["Zod validation"]
   Schema --> Page["Next.js page"]
   Page -->|"printed by Playwright"| PDF["A4 PDF"]
-  PDF --> Portfolio["Portfolio"]
+  PDF -->|"GitHub Action"| Portfolio["Portfolio"]
+  Sample["Fictional sample"] --> Showcase["Showcase site"]
   LLM["LLM (later)"] -.->|"pull request"| Review["My review"]
   Review -.-> Data
 ```
@@ -98,11 +99,11 @@ flowchart LR
 1. **Edit** the resume data.
 2. **Validate** it against the schema.
 3. **Build** the web page, then print it to PDF.
-4. **Publish**, and the portfolio picks it up.
+4. **Publish**: a GitHub Action opens a pull request in the portfolio, and I review it before it goes live.
 
 ## Tech stack
 
-Based on my own Next.js starter. Content validation and PDF generation are still to come.
+Based on my own Next.js starter.
 
 | Layer | Technologies |
 |---|---|
@@ -110,6 +111,7 @@ Based on my own Next.js starter. Content validation and PDF generation are still
 | Content | Data files in the repository, validated with Zod |
 | PDF | Playwright |
 | Quality | Biome, Vitest, Lefthook |
+| Automation | GitHub Actions, Dependabot |
 | Tooling | Bun |
 
 No database and no sign-in for now: reviewing changes happens in pull requests.
@@ -136,9 +138,9 @@ bun run sync                         # copy both PDFs into ../portfolio-jennifer
 
 To put a phone number in the PDFs, copy [`.env.example`](.env.example) to `.env.local` and fill in `CV_PHONE`. Git ignores that file and Bun loads it by itself, so the number never reaches the repository or the web page. Without it the PDFs have no phone number, which is what the CI builds.
 
-The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). While you edit, the dev page shows a red banner as soon as a resume goes past one A4 page, and the PDF build fails if it does. The CI builds the PDFs without a phone number and keeps them as an artifact.
+The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). While you edit, the dev page shows a red banner as soon as a resume goes past one A4 page, and the PDF build fails if it does.
 
-`bun run sync` only copies files. It warns if `content/` has uncommitted changes, and reminds you to commit the new PDFs in the portfolio, which stays a manual step. The PDFs in the CI artifact have no phone number, so the ones for the portfolio are built locally.
+The CI job "Build the PDFs" checks that the PDFs build, without a phone number, and keeps them as an artifact. The PDFs for the portfolio come from the [workflow below](#updating-the-portfolio-automatically), which has the phone number as a secret. You can also build them locally and run `bun run sync`: it only copies the files, warns if `content/` has uncommitted changes, and leaves the commit in the portfolio to you.
 
 ## Updating the portfolio automatically
 
@@ -191,6 +193,7 @@ bun run dev      # http://localhost:3000
 | `bun run knip` | Find unused code and dependencies |
 | `bun run test` | Unit tests (Vitest) |
 | `bun run pdf` | Print the resume PDFs (after a build) |
+| `bun run sync` | Copy the PDFs into the portfolio |
 
 
 ## Credits
