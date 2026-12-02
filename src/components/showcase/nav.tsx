@@ -1,8 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Dictionary } from "@/lib/showcase/dictionaries/en";
 import { type Locale, otherLocale } from "@/lib/showcase/i18n";
 import { REPOSITORY_URL } from "@/lib/showcase/site";
-import { Butterfly } from "./butterfly";
 
 const link =
   "rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:text-white focus-visible:text-white";
@@ -18,7 +18,7 @@ export function Nav({ locale, t }: { locale: Locale; t: Dictionary["nav"] }) {
         className="flex w-full max-w-3xl items-center justify-between gap-2 rounded-full border border-divider bg-tertiary/70 py-2 pr-2 pl-4 shadow-lg shadow-black/30 backdrop-blur-md"
       >
         <Link href={`/${locale}`} className="flex items-center gap-2 font-mono text-sm">
-          <Butterfly className="size-6" />
+          <Image src="/icon.svg" alt="" width={28} height={28} unoptimized />
           <span className="hidden sm:inline">jen-cv-automation</span>
         </Link>
 
