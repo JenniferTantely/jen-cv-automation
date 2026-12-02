@@ -1,0 +1,89 @@
+# Resume content. Validated by src/lib/resume/schema.ts.
+# The phone number is deliberately not stored here: it is added when the PDF is built.
+lang: en
+basics:
+  name: Jennifer RAFATRO
+  role: Full-stack Developer
+  email: jennifer.rafatro@gmail.com
+  location: Antananarivo, Madagascar
+  links:
+    - label: portfolio-jennifer.vercel.app
+      url: https://portfolio-jennifer.vercel.app
+    - label: linkedin.com/in/jennifer-rafatro-a1b5172a0
+      url: https://www.linkedin.com/in/jennifer-rafatro-a1b5172a0/
+    - label: github.com/JenniferTantely
+      url: https://github.com/JenniferTantely
+summary:
+  "Full-stack developer, curious and attentive to people. I build robust, intuitive applications
+  designed to meet real needs, with a constant focus on reliability and security: I test every endpoint
+  before it ships to production."
+skills:
+  - category: Frontend
+    items: React.js, Next.js, TypeScript, Tailwind CSS, Bootstrap, Redux Toolkit, SWR, Zustand
+  - category: Backend
+    items: Node.js, Express.js, Java, Spring Boot, REST APIs, WebSockets
+  - category: Data
+    items: PostgreSQL, MySQL, Supabase, Drizzle ORM, Power BI
+  - category: Tools
+    items: Git, GitHub, Figma, Microsoft Teams
+  - category: Strengths
+    items: User empathy, analytical mindset, autonomy, intellectual curiosity
+experience:
+  - title: Fullstack Developer
+    org: AUREON Madagascar
+    period: Sept. 2026 – present
+    bullets:
+      - Hired at the end of my internship; starting on GenoPuzzle, a precision health project.
+      - Designing React / Next.js components and integrating APIs.
+      - Analysing and testing every endpoint to keep what ships to production reliable.
+    stack: React 19, Next.js 16, Tailwind CSS, Node.js, Express, MySQL / TiDB, Drizzle ORM
+  - title: Fullstack Developer (Internship)
+    org: AUREON Madagascar
+    period: June – Aug. 2026
+    bullets:
+      - Maintained and developed fullstack features within a product team.
+      - Designed a customer tracking system with its admin interface.
+      - Implemented WebSockets for real-time notifications and messages.
+    stack: React 19, Tailwind CSS, Node.js, Express, MySQL / TiDB, Drizzle ORM
+  - title: Frontend Developer (Internship)
+    org: ARIMAYI Academy Pro, France
+    period: Oct. – Nov. 2025
+    bullets:
+      - Delivered dynamic Next.js pages in a fully remote setting.
+      - Built React components and managed state; analysed and tested APIs.
+    stack: Next.js 15, Tailwind CSS, TypeScript, Redux Toolkit
+projects:
+  - title: EventTrace
+    tag: Social network for events
+    period: Dec. – Feb. 2026
+    text:
+      "Personal project built end to end to make the first step easier: REST API, interest-based matchmaking,
+      geolocation and contextual messaging."
+    stack: Java, Spring Boot, Next.js, Tailwind CSS, TypeScript
+  - title: Wally
+    tag: Expense tracking mobile app
+    period: Feb. – Mar. 2026
+    text:
+      "Team project: transactions module (add, filters, calendar) and push notifications to boost user
+      engagement."
+    stack: React Native, Expo, NativeWind
+  - title: Tapakila
+    tag: Ticketing app
+    period: Mar. – Apr. 2025
+    text:
+      "Frontend lead on a team project: interface architecture, authentication, dynamic event display
+      and a smooth booking flow."
+    stack: Next.js 15, SWR, Tailwind CSS, TypeScript, Zustand
+education:
+  - title: Bachelor's degree in Computer Science, 3rd year
+    org: Haute École d’Informatique (HEI) Madagascar
+    period: 2023 – present
+    note: Scholarship awarded (2023)
+  - title: High school diploma, science track
+    org: Lycée Analamahitsy
+    period: 2021 – 2023
+training:
+  - title: Cybersecurity training
+    org: Orange Digital Center
+    period: Oct. 6 – 8, 2026
+languages: Malagasy (native), French (fluent), English (fluent)
