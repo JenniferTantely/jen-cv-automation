@@ -121,7 +121,7 @@ The content lives in [`content/`](content), one file per language:
 - [`content/resume.fr.yml`](content/resume.fr.yml)
 - [`content/resume.en.yml`](content/resume.en.yml)
 
-Edit both, then run `bun run test`. A [Zod schema](src/lib/resume/schema.ts) rejects a missing, empty or unknown field, and a test checks that both languages tell the same facts: same employers, same projects, same stacks.
+Edit both, then run `bun run test`, build the PDFs and commit the YAML here: it is the source of truth, and the portfolio only holds the result. A [Zod schema](src/lib/resume/schema.ts) rejects a missing, empty or unknown field, and a test checks that both languages tell the same facts: same employers, same projects, same stacks.
 
 The phone number is never stored in the repository. It is read from `.env.local` and added only when the PDF is built.
 
@@ -138,7 +138,7 @@ To put a phone number in the PDFs, copy [`.env.example`](.env.example) to `.env.
 
 The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). The build fails if a resume does not fit on one A4 page. The CI builds the PDFs without a phone number and keeps them as an artifact.
 
-`bun run sync` only copies files. Reviewing and committing the new PDFs in the portfolio stays a manual step. The PDFs in the CI artifact have no phone number, so the ones for the portfolio are built locally.
+`bun run sync` only copies files. It warns if `content/` has uncommitted changes, and reminds you to commit the new PDFs in the portfolio, which stays a manual step. The PDFs in the CI artifact have no phone number, so the ones for the portfolio are built locally.
 
 ## Roadmap
 

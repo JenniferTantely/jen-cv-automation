@@ -4,6 +4,8 @@
 //   PORTFOLIO_DIR=/path/to/portfolio bun run sync     # default: ../portfolio-jennifer
 //
 // It only copies files: reviewing and committing the change in the portfolio stays manual.
+// It then reminds you of the commits to make, and warns if content/ is not committed here.
+import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
@@ -38,6 +40,20 @@ async function main() {
     await copyFile(join(source, file), join(target, file));
     console.log(`copied ${file} -> ${target}`);
   }
+
+  const pending = execFileSync("git", ["status", "--porcelain", "--", "content"], {
+    encoding: "utf8",
+  }).trim();
+  if (pending) {
+    console.warn(
+      "\nWarning: content/ has uncommitted changes. Commit and push them in this repository too,\n" +
+        "otherwise the source of the PDFs is behind the portfolio:\n" +
+        pending,
+    );
+  }
+  console.log(
+    `\nNext: commit and push the new PDFs in the portfolio (${portfolio}), then open the PR.`,
+  );
 }
 
 main().catch((error) => {
