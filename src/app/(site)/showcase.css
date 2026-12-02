@@ -157,3 +157,44 @@ body {
     transform: translateY(calc(var(--depth) * -1px));
   }
 }
+
+/* How it works ------------------------------------------------------------------------- */
+
+/* Without scroll-driven animations, cards stay visible and the rail stays full. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .how-card {
+      animation: how-light linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 80%;
+    }
+
+    .how-fill {
+      animation: how-fill linear both;
+      animation-timeline: view();
+      animation-range: cover 30% cover 75%;
+    }
+  }
+}
+
+@keyframes how-light {
+  from {
+    opacity: 0.25;
+    transform: translateY(28px);
+    border-color: var(--color-divider);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    border-color: rgb(167 139 250 / 0.45);
+  }
+}
+
+@keyframes how-fill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}

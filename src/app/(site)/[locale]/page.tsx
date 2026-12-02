@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Hero } from "@/components/showcase/hero";
+import { HowItWorks } from "@/components/showcase/how-it-works";
 import { Nav } from "@/components/showcase/nav";
 import { getDictionary, isLocale } from "@/lib/showcase/i18n";
 
@@ -13,6 +14,7 @@ export default async function Home(props: PageProps<"/[locale]">) {
       <Nav locale={locale} t={t.nav} />
       <main>
         <Hero t={t.hero} />
+        <HowItWorks t={t.how} />
       </main>
     </>
   );
