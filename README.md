@@ -30,7 +30,7 @@ My resume as data, in French and English, turned into a web page and a PDF.
 
 ---
 
-> **Early stage.** The project scaffold is in place; the resume itself is not built yet.
+> **Early stage.** The scaffold and the validated resume data are in place; the resume page and the PDF are not built yet.
 > The features below describe what is planned.
 
 <div align="center">
@@ -113,6 +113,17 @@ Based on my own Next.js starter. Content validation and PDF generation are still
 
 No database and no sign-in for now: reviewing changes happens in pull requests.
 
+## Updating the resume
+
+The content lives in [`content/`](content), one file per language:
+
+- [`content/resume.fr.yml`](content/resume.fr.yml)
+- [`content/resume.en.yml`](content/resume.en.yml)
+
+Edit both, then run `bun run test`. A [Zod schema](src/lib/resume/schema.ts) rejects a missing, empty or unknown field, and a test checks that both languages tell the same facts: same employers, same projects, same stacks.
+
+The phone number is never stored in the repository: it will be added when the PDF is built.
+
 ## Roadmap
 
 | Step | Content | Status |
@@ -120,7 +131,7 @@ No database and no sign-in for now: reviewing changes happens in pull requests.
 | 1 | License | Done |
 | 2 | README | Done |
 | 3 | Project scaffold | Done |
-| 4 | Resume data and schema | Planned |
+| 4 | Resume data and schema | Done |
 | 5 | Resume page and PDF | Planned |
 | 6 | Design and deployment | Planned |
 | 7 | Portfolio sync | Planned |

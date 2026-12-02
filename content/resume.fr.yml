@@ -1,0 +1,89 @@
+# Resume content. Validated by src/lib/resume/schema.ts.
+# The phone number is deliberately not stored here: it is added when the PDF is built.
+lang: fr
+basics:
+  name: Jennifer RAFATRO
+  role: Développeuse Full-stack
+  email: jennifer.rafatro@gmail.com
+  location: Antananarivo, Madagascar
+  links:
+    - label: portfolio-jennifer.vercel.app
+      url: https://portfolio-jennifer.vercel.app
+    - label: linkedin.com/in/jennifer-rafatro-a1b5172a0
+      url: https://www.linkedin.com/in/jennifer-rafatro-a1b5172a0/
+    - label: github.com/JenniferTantely
+      url: https://github.com/JenniferTantely
+summary:
+  "Développeuse full-stack, curieuse et attentive à l’humain. Je conçois des applications robustes
+  et intuitives, pensées pour répondre à des besoins réels, avec un souci constant de fiabilité et de
+  sécurité : je teste chaque endpoint avant la mise en production."
+skills:
+  - category: Frontend
+    items: React.js, Next.js, TypeScript, Tailwind CSS, Bootstrap, Redux Toolkit, SWR, Zustand
+  - category: Backend
+    items: Node.js, Express.js, Java, Spring Boot, REST APIs, WebSockets
+  - category: Données
+    items: PostgreSQL, MySQL, Supabase, Drizzle ORM, Power BI
+  - category: Outils
+    items: Git, GitHub, Figma, Microsoft Teams
+  - category: Atouts
+    items: Empathie utilisateur, esprit d’analyse, autonomie, curiosité intellectuelle
+experience:
+  - title: Développeuse Fullstack
+    org: AUREON Madagascar
+    period: Sept. 2026 – présent
+    bullets:
+      - Recrutée à l’issue du stage ; je débute sur GenoPuzzle, un projet de santé de précision.
+      - Conception de composants React / Next.js et intégration d’API.
+      - Analyse et test de chaque endpoint pour garantir la fiabilité de ce qui part en production.
+    stack: React 19, Next.js 16, Tailwind CSS, Node.js, Express, MySQL / TiDB, Drizzle ORM
+  - title: Développeuse Fullstack (Stage)
+    org: AUREON Madagascar
+    period: Juin – Août 2026
+    bullets:
+      - Maintenance et développement de fonctionnalités fullstack au sein d’une équipe produit.
+      - Conception d’un suivi client avec son interface d’administration.
+      - Implémentation de WebSockets pour des notifications et messages en temps réel.
+    stack: React 19, Tailwind CSS, Node.js, Express, MySQL / TiDB, Drizzle ORM
+  - title: Développeuse Front-end (Stage)
+    org: ARIMAYI Academy Pro, France
+    period: Oct. – Nov. 2025
+    bullets:
+      - Livraison de pages dynamiques Next.js, en full remote.
+      - Conception de composants React et gestion d’état ; analyse et tests d’API.
+    stack: Next.js 15, Tailwind CSS, TypeScript, Redux Toolkit
+projects:
+  - title: EventTrace
+    tag: Réseau social pour les évènements
+    period: Déc. – Fév. 2026
+    text:
+      "Projet personnel conçu de A à Z pour rendre le premier pas plus facile : API REST, matchmaking
+      par centres d’intérêt, géolocalisation et messagerie contextuelle."
+    stack: Java, Spring Boot, Next.js, Tailwind CSS, TypeScript
+  - title: Wally
+    tag: Application mobile de gestion de dépenses
+    period: Fév. – Mars 2026
+    text:
+      "Projet d’équipe : module de transactions (ajout, filtres, calendrier) et notifications push pour
+      l’engagement des utilisateurs."
+    stack: React Native, Expo, NativeWind
+  - title: Tapakila
+    tag: Application de billetterie
+    period: Mars – Avril 2025
+    text:
+      "Lead frontend d’un projet d’équipe : architecture de l’interface, authentification, affichage
+      dynamique des évènements et parcours de réservation fluide."
+    stack: Next.js 15, SWR, Tailwind CSS, TypeScript, Zustand
+education:
+  - title: Licence en Informatique, 3ᵉ année
+    org: Haute École d’Informatique (HEI) Madagascar
+    period: 2023 – présent
+    note: Bourse d’études obtenue (2023)
+  - title: Baccalauréat, série S
+    org: Lycée Analamahitsy
+    period: 2021 – 2023
+training:
+  - title: Formation en Cybersécurité
+    org: Orange Digital Center
+    period: 6 – 8 oct. 2026
+languages: Malgache (langue maternelle), Français (courant), Anglais (courant)
