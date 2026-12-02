@@ -1,0 +1,86 @@
+name: Portfolio PDFs
+
+# When the resume changes on main, build the PDFs with the phone number and open a pull
+# request in the portfolio. Nothing is merged automatically: the portfolio PR is reviewed.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   CV_PHONE         the phone number printed in the PDFs
+#   PORTFOLIO_TOKEN  fine-grained token limited to the portfolio repository
+#                    (Contents and Pull requests: read and write)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - content/**
+      - public/assets/**
+      - src/components/resume/**
+      - src/lib/resume/**
+      - scripts/build-pdf.ts
+  workflow_dispatch:
+
+concurrency:
+  group: portfolio-pdfs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PORTFOLIO_REPO: JenniferTantely/portfolio-jennifer
+
+jobs:
+  portfolio:
+    name: Open the portfolio pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets
+        env:
+          CV_PHONE: ${{ secrets.CV_PHONE }}
+          PORTFOLIO_TOKEN: ${{ secrets.PORTFOLIO_TOKEN }}
+        run: |
+          # Without the phone number the PDFs would silently lose it in the portfolio.
+          test -n "$CV_PHONE" || { echo "::error::The CV_PHONE secret is missing"; exit 1; }
+          test -n "$PORTFOLIO_TOKEN" || { echo "::error::The PORTFOLIO_TOKEN secret is missing"; exit 1; }
+
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run build
+
+      # The PDFs hold the phone number: they are never uploaded as an artifact.
+      - name: Build the PDFs
+        env:
+          CV_PHONE: ${{ secrets.CV_PHONE }}
+        run: bun run pdf
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.PORTFOLIO_REPO }}
+          token: ${{ secrets.PORTFOLIO_TOKEN }}
+          path: portfolio
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.PORTFOLIO_TOKEN }}
+          BRANCH: chore/resume-pdfs-${{ github.run_number }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: |
+          cp out/cv_jennifer_fr.pdf out/cv_jennifer_en.pdf portfolio/public/docs/
+          cd portfolio
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add public/docs/cv_jennifer_fr.pdf public/docs/cv_jennifer_en.pdf
+          git commit -m "chore(cv): update the resume pdfs"
+          git push origin "$BRANCH"
+          gh pr create --repo "$PORTFOLIO_REPO" --base main --head "$BRANCH" \
+            --title "chore(cv): update the resume pdfs" \
+            --body "Resume PDFs regenerated from the source repository: $SOURCE
+
+          Check /cv in both languages before merging."

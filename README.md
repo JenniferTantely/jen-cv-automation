@@ -140,6 +140,19 @@ The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). Whi
 
 `bun run sync` only copies files. It warns if `content/` has uncommitted changes, and reminds you to commit the new PDFs in the portfolio, which stays a manual step. The PDFs in the CI artifact have no phone number, so the ones for the portfolio are built locally.
 
+## Updating the portfolio automatically
+
+When a change to the resume is merged into `main`, the [Portfolio PDFs](.github/workflows/portfolio-pdfs.yml) workflow builds both PDFs with the phone number and opens a pull request in the portfolio. It never merges: you check `/cv` in both languages, then merge. You can also run it by hand from the Actions tab.
+
+It needs two repository secrets (Settings, Secrets and variables, Actions):
+
+| Secret | Content |
+|---|---|
+| `CV_PHONE` | The phone number printed in the PDFs. The workflow stops if it is missing. |
+| `PORTFOLIO_TOKEN` | A fine-grained token limited to the portfolio repository, with read and write access to Contents and Pull requests. It expires, so renew it. |
+
+These PDFs are never uploaded as an artifact, because artifacts of a public repository can be downloaded. `bun run sync` stays available to do the same thing locally.
+
 ## Roadmap
 
 | Step | Content | Status |
@@ -150,7 +163,7 @@ The pages are also visible at `/resume/en` and `/resume/fr` (`bun run dev`). Whi
 | 4 | Resume data and schema | Done |
 | 5 | Resume page and PDF | Done |
 | 6 | Design and deployment | Dropped: the page is a tool, not a public site |
-| 7 | Portfolio sync | Done |
+| 7 | Portfolio sync, by script and by GitHub Action | Done |
 | 8 | LLM-assisted updates | Later |
 
 ## Getting started
