@@ -25,3 +25,14 @@ export function loadResume(lang: ResumeLang): Resume {
   }
   return resume;
 }
+
+/** The fictional resume of the showcase demo, with its YAML source for display. */
+export function loadSample(lang: ResumeLang): { resume: Resume; source: string } {
+  const fileName = `sample/resume.${lang}.yml`;
+  const source = readFileSync(join(contentDir, fileName), "utf8");
+  const resume = parseResume(source, fileName);
+  if (resume.lang !== lang) {
+    throw new Error(`${fileName} declares lang "${resume.lang}" instead of "${lang}"`);
+  }
+  return { resume, source };
+}

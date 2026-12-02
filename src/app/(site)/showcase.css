@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+/* The showcase site: the dark violet theme of the portfolio. It is separate from the
+   resume pages (route group "(resume)"), which keep their own styles. */
+@theme inline {
+  --color-primary: #0d091a;
+  --color-secondary: #140e25;
+  --color-tertiary: #201837;
+  --color-accent: #a78bfa;
+  --color-accent-hover: #c4b5fd;
+  --color-on-accent: #0d091a;
+  --color-muted: #8b8798;
+  --color-divider: #2a2142;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-sometype), ui-monospace, monospace;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background:
+    radial-gradient(60% 45% at 50% 0%, rgb(167 139 250 / 0.22), transparent 70%),
+    radial-gradient(40% 30% at 90% 30%, rgb(124 58 237 / 0.12), transparent 70%),
+    var(--color-primary);
+  color: #fff;
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Butterfly (components/showcase/butterfly.tsx): the wings close toward the base of the
+   body at (30 36) and a little fairy dust escapes. Without animation the dust stays hidden. */
+:root {
+  --butterfly-wing-light: #a78bfa;
+  --butterfly-wing-mid: #7c3aed;
+  --butterfly-wing-deep: #4c1d95;
+  --butterfly-sheen: #ddd6fe;
+  --butterfly-vein: #ede9fe;
+  --butterfly-body: #2e1065;
+  --butterfly-dust: #c4b5fd;
+  --butterfly-glow: drop-shadow(0 0 6px rgb(167 139 250 / 0.9))
+    drop-shadow(0 0 18px rgb(124 58 237 / 0.6));
+}
+
+.butterfly-wings {
+  transform-origin: 30px 36px;
+}
+
+.fairy-dust {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .butterfly-wings {
+    animation: butterfly-flap 0.9s ease-in-out infinite;
+  }
+
+  .fairy-dust {
+    animation: fairy-dust 1.8s ease-out infinite;
+  }
+}
+
+@keyframes butterfly-flap {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.2);
+  }
+}
+
+@keyframes fairy-dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+/* Hero ---------------------------------------------------------------------------------- */
+
+/* A pane of grid that fades out toward its edges, like the portfolio sections. */
+.showcase-grid {
+  background-image:
+    linear-gradient(rgb(167 139 250 / 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(167 139 250 / 0.13) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(closest-side at 50% 40%, #000 0%, transparent 100%);
+}
+
+.hero-haze {
+  background: radial-gradient(closest-side, rgb(139 92 246 / 0.38), transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Each butterfly drifts on its own (inner element) while the whole layer scrolls
+     at its own speed (outer element): the depth of the parallax. */
+  .hero-float {
+    animation: hero-bob 7s ease-in-out infinite alternate;
+  }
+
+  .rise-in {
+    animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes hero-bob {
+  from {
+    transform: translate3d(0, 0, 0) rotate(var(--tilt));
+  }
+  to {
+    transform: translate3d(var(--sway), -26px, 0) rotate(calc(var(--tilt) * -1));
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-parallax {
+      animation: hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+@keyframes hero-parallax {
+  to {
+    transform: translateY(calc(var(--depth) * -1px));
+  }
+}
+
+/* How it works ------------------------------------------------------------------------- */
+
+/* Without scroll-driven animations, cards stay visible and the rail stays full. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .how-card {
+      animation: how-light linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 80%;
+    }
+
+    .how-fill {
+      animation: how-fill linear both;
+      animation-timeline: view();
+      animation-range: cover 30% cover 75%;
+    }
+  }
+}
+
+@keyframes how-light {
+  from {
+    opacity: 0.25;
+    transform: translateY(28px);
+    border-color: var(--color-divider);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    border-color: rgb(167 139 250 / 0.45);
+  }
+}
+
+@keyframes how-fill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Reveal on scroll: blur and rise into place as the element enters the screen. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.98);
+    filter: blur(8px);
+  }
+}
+
+/* Demo --------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-flow {
+    animation: demo-flow 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes demo-flow {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(4.5rem);
+  }
+}
+
+/* Closing word ------------------------------------------------------------------------- */
+
+/* Each letter sharpens a little after the previous one (--i is its position). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cta-letter {
+      animation: cta-letter linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i) * 4%) entry calc(35% + var(--i) * 4%);
+    }
+  }
+}
+
+@keyframes cta-letter {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(0.25em);
+  }
+}

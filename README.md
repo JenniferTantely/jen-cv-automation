@@ -153,6 +153,12 @@ It needs two repository secrets (Settings, Secrets and variables, Actions):
 
 These PDFs are never uploaded as an artifact, because artifacts of a public repository can be downloaded. `bun run sync` stays available to do the same thing locally.
 
+## The showcase site
+
+The home page is a small showcase of the project, in French and English (`/` sends you to the language of your browser). Its demo uses a fictional resume from [`content/sample/`](content/sample), rendered by the real resume component, so no real data is ever shown.
+
+On the public deployment, set `SHOWCASE=1`: the real resume pages (`/resume/fr`, `/resume/en`) then answer 404. They stay available locally and in the CI, where the PDFs are built from them. The site is dark and built with plain CSS, with no animation library; every animation stops when the browser asks for reduced motion.
+
 ## Roadmap
 
 | Step | Content | Status |
@@ -162,9 +168,10 @@ These PDFs are never uploaded as an artifact, because artifacts of a public repo
 | 3 | Project scaffold | Done |
 | 4 | Resume data and schema | Done |
 | 5 | Resume page and PDF | Done |
-| 6 | Design and deployment | Dropped: the page is a tool, not a public site |
+| 6 | Showcase site | Done: the resume pages stay a tool, the site is a separate showcase |
 | 7 | Portfolio sync, by script and by GitHub Action | Done |
 | 8 | LLM-assisted updates | Later |
+| 9 | More languages for one resume, beyond French and English | Later |
 
 ## Getting started
 

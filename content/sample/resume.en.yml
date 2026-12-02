@@ -1,0 +1,65 @@
+# Fictional resume used by the demo on the showcase site. Not a real person.
+lang: en
+basics:
+  name: Alex Martin
+  role: Full-stack Developer
+  email: alex.martin@example.com
+  location: Lyon, France
+  links:
+    - label: example.com/alex-martin
+      url: https://example.com/alex-martin
+    - label: linkedin.com/in/alex-martin
+      url: https://example.com/linkedin/alex-martin
+    - label: github.com/alex-martin
+      url: https://example.com/github/alex-martin
+summary:
+  "Full-stack developer who likes small, reliable tools. I build web applications from the database
+  to the interface, and I write the tests before the bug reports."
+skills:
+  - category: Frontend
+    items: React, Next.js, TypeScript, Tailwind CSS
+  - category: Backend
+    items: Node.js, Express, REST APIs, WebSockets
+  - category: Data
+    items: PostgreSQL, Redis, Drizzle ORM
+  - category: Tools
+    items: Git, GitHub Actions, Docker, Figma
+  - category: Strengths
+    items: Curiosity, clear writing, autonomy
+experience:
+  - title: Full-stack Developer
+    org: Northwind Studio
+    period: 2024 - Present
+    bullets:
+      - Built an invoicing platform used by 40 small businesses, from the API to the dashboard.
+      - Cut the page load time by half by moving data fetching to the server.
+      - Introduced end-to-end tests that now run on every pull request.
+    stack: Next.js, TypeScript, PostgreSQL, Docker
+  - title: Web Developer (internship)
+    org: Lumen Agency
+    period: "2023"
+    bullets:
+      - Delivered three marketing sites with a shared component library.
+      - Wrote the documentation the next intern wished existed.
+    stack: React, Tailwind CSS, Figma
+projects:
+  - title: Pocket Garden
+    tag: Side project
+    period: "2024"
+    text: A plant care tracker that reminds you to water at the right time, with a calendar and offline support.
+    stack: Next.js, Supabase
+  - title: Tidy Notes
+    tag: Open source
+    period: "2023"
+    text: A Markdown notes app that stores everything in plain files you own.
+    stack: TypeScript, Electron
+education:
+  - title: Master's degree in Computer Science
+    org: Lyon Digital Institute
+    period: 2021 - 2023
+    note: Specialisation in web engineering.
+training:
+  - title: Accessible web design
+    org: Accessibility Academy
+    period: "2024"
+languages: "French: native, English: fluent"

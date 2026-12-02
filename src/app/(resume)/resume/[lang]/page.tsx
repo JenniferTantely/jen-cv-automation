@@ -27,6 +27,8 @@ export async function generateMetadata(props: PageProps<"/resume/[lang]">): Prom
 export default async function ResumePage(props: PageProps<"/resume/[lang]">) {
   const lang = parseLang((await props.params).lang);
   if (!lang) notFound();
+  // The public showcase site sets SHOWCASE=1: the real resumes are only for building the PDFs.
+  if (process.env.SHOWCASE === "1") notFound();
 
   return (
     <div className="flex flex-1 justify-center bg-neutral-300 py-8 print:bg-white print:py-0">
