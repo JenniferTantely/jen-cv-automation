@@ -30,6 +30,26 @@ jobs:
       - run: bun run test
       - run: bun run build
 
+  pdf:
+    name: Build the PDFs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run build
+      - run: bun run pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resume-pdf
+          path: out/*.pdf
+          retention-days: 14
+
   commitlint:
     name: Conventional commits
     if: github.event_name == 'pull_request'
