@@ -24,7 +24,7 @@ describe.each(resumeSchema.shape.lang.options)("Resume (%s)", (lang) => {
       labels.experience,
       labels.projects,
       labels.education,
-      labels.training,
+      ...(data.training.length > 0 ? [labels.training] : []),
     ]) {
       expect(screen.getByRole("heading", { level: 2, name: title })).toBeVisible();
     }
@@ -33,8 +33,10 @@ describe.each(resumeSchema.shape.lang.options)("Resume (%s)", (lang) => {
   it("lists every job and project", () => {
     render(<Resume resume={data} />);
 
-    for (const job of data.experience) expect(screen.getByText(job.title)).toBeVisible();
-    for (const project of data.projects) expect(screen.getByText(project.title)).toBeVisible();
+    // Two jobs may well share a title, and a title may repeat the role.
+    for (const { title } of [...data.experience, ...data.projects]) {
+      expect(screen.getAllByText(title)[0]).toBeVisible();
+    }
   });
 
   it("links to the profiles from the data", () => {
