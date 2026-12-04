@@ -32,7 +32,7 @@ My resume as data, in French and English, turned into a web page and a PDF.
 ---
 
 > **Usable.** The validated resume data, the PDFs, the pull request to my portfolio and the showcase site work.
-> LLM-assisted updates and more languages are still to come.
+> LLM-assisted updates work from the command line; their web studio and more languages are still to come.
 
 <div align="center">
 
@@ -53,7 +53,7 @@ My resume as data, in French and English, turned into a web page and a PDF.
   <tr>
     <td align="center"><b>One-page PDF</b><br /><sub>Printed from a resume page that only lives on my machine</sub></td>
     <td align="center"><b>Portfolio sync</b><br /><sub>A GitHub Action opens a pull request in my portfolio with the new PDFs</sub></td>
-    <td align="center"><b>Assisted updates</b><br /><sub>Later: an LLM drafts a change, I review it before it goes live</sub></td>
+    <td align="center"><b>Assisted updates</b><br /><sub>One sentence becomes a checked change in both languages, which I review</sub></td>
   </tr>
 </table>
 
@@ -92,7 +92,7 @@ flowchart LR
   Page -->|"printed by Playwright"| PDF["A4 PDF"]
   PDF -->|"GitHub Action"| Portfolio["Portfolio"]
   Sample["Fictional sample"] --> Showcase["Showcase site"]
-  LLM["LLM (later)"] -.->|"pull request"| Review["My review"]
+  LLM["Metamorphosis (LLM)"] -.->|"checked proposal"| Review["My review"]
   Review -.-> Data
 ```
 
@@ -109,6 +109,7 @@ Based on my own Next.js starter.
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
 | Content | Data files in the repository, validated with Zod |
+| Assisted updates | Any provider with an OpenAI-compatible API |
 | PDF | Playwright |
 | Quality | Biome, Vitest, Lefthook |
 | Automation | GitHub Actions, Dependabot |
@@ -126,6 +127,28 @@ The content lives in [`content/`](content), one file per language:
 Edit both, then run `bun run test`, build the PDFs and commit the YAML here: it is the source of truth, and the portfolio only holds the result. A [Zod schema](src/lib/resume/schema.ts) rejects a missing, empty or unknown field, and a test checks that both languages tell the same facts: same employers, same projects, same stacks.
 
 The phone number is never stored in the repository. It is read from `.env.local` and added only when the PDF is built.
+
+## Assisted updates with Metamorphosis
+
+Write what happened in one sentence, in French or English:
+
+```sh
+bun run metamorphosis "In December 2026 I took the Introduction to Kubernetes training at Contoso"
+```
+
+It proposes the change in both languages, shows each field before and after, and writes
+[`content/`](content) only if you accept. It never commits. Add `--dry-run` to only look.
+
+- **It asks instead of guessing**: if a date or another fact is missing, you get a question.
+- **Fact guard**: every new number, month and name must come from your sentence or your resume,
+  and a technology cannot slip from one job into another. This is plain code, not a second model.
+  It cannot judge a claim written in ordinary words, so read the proposal.
+- **Limited reach**: it cannot change your name or contact details, or delete an entry.
+- **Same facts in both languages**, validated by the same schema as the rest.
+
+Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` in `.env.local` (see [`.env.example`](.env.example)):
+any provider with an OpenAI-compatible API will do. Your resume is sent to that provider, without
+your email address, links or name. One page is still checked when the PDFs are built.
 
 ## Building the PDFs
 
@@ -172,7 +195,7 @@ On the public deployment, set `SHOWCASE=1`: the real resume pages (`/resume/fr`,
 | 5 | Resume page and PDF | Done |
 | 6 | Showcase site | Done: the resume pages stay a tool, the site is a separate showcase |
 | 7 | Portfolio sync, by script and by GitHub Action | Done |
-| 8 | LLM-assisted updates | Later |
+| 8 | LLM-assisted updates | Engine and command line done; web studio and pull request next |
 | 9 | More languages for one resume, beyond French and English | Later |
 
 ## Getting started
@@ -194,6 +217,7 @@ bun run dev      # http://localhost:3000
 | `bun run test` | Unit tests (Vitest) |
 | `bun run pdf` | Print the resume PDFs (after a build) |
 | `bun run sync` | Copy the PDFs into the portfolio |
+| `bun run metamorphosis "..."` | Propose a resume update from a sentence |
 
 
 ## Credits
