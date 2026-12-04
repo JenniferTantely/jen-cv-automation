@@ -169,7 +169,7 @@ after the draft, with the changes highlighted, in the viewer of your browser so 
 Its pages are counted. You can undo the last change, and nothing reaches [`content/`](content)
 until you apply the draft.
 
-Conversations are kept in `.studio/`, which git ignores. The preview needs the Chromium of
+Conversations are kept in `.studio/`, which git ignores, and can be deleted from the history. The preview needs the Chromium of
 Playwright (`bunx playwright install chromium`). The studio listens on your computer only and
 does not exist in a production build or on the showcase site.
 

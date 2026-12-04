@@ -39,6 +39,7 @@ function actions(overrides: Partial<StudioActions> = {}) {
     undo: vi.fn(async () => drafted),
     drop: vi.fn(async () => drafted),
     open: vi.fn(async () => drafted),
+    remove: vi.fn(async () => {}),
     list: vi.fn(async () => [{ id: "chat-1", title: "Ancienne demande", updatedAt: "2026-12-04" }]),
     ...overrides,
   };
@@ -208,9 +209,21 @@ describe("Studio", () => {
     const studio = actions();
     render(<Studio actions={studio} />);
     fireEvent.click(screen.getByRole("button", { name: "Historique" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Ancienne demande/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Ancienne demande/ }));
     expect(await screen.findByText("Nouveau résumé")).toBeInTheDocument();
     expect(studio.open).toHaveBeenCalledWith("chat-1");
+  });
+
+  it("deletes a past conversation only after a second click", async () => {
+    const studio = actions();
+    render(<Studio actions={studio} />);
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer : Ancienne demande" }));
+    expect(studio.remove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer pour de bon" }));
+    expect(await screen.findByText("Aucune conversation pour l'instant.")).toBeInTheDocument();
+    expect(studio.remove).toHaveBeenCalledWith("chat-1");
   });
 
   it("flies the butterfly only while the model thinks", async () => {

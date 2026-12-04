@@ -7,6 +7,7 @@ import type { ResumeLang } from "@/lib/resume/schema";
 import type { Answer, Summary, View } from "@/lib/studio/conversation";
 import type { Side } from "@/lib/studio/diff";
 import { studioDictionary } from "./dictionary";
+import { History } from "./history";
 import { Message } from "./message";
 import { Placeholder } from "./placeholder";
 import { Preview, type PrintedCache } from "./preview";
@@ -24,6 +25,7 @@ export interface StudioActions {
   drop: (id: string) => Promise<View>;
   open: (id: string) => Promise<View | null>;
   list: () => Promise<Summary[]>;
+  remove: (id: string) => Promise<void>;
 }
 
 /** The conversation on one side, the resume it is shaping on the other. */
@@ -99,6 +101,20 @@ export function Studio({ actions }: { actions: StudioActions }) {
     setSide("after");
   }
 
+  function remove(id: string) {
+    setFailed(false);
+    actions.remove(id).then(
+      () => {
+        setPast((items) => items?.filter((item) => item.id !== id) ?? null);
+        if (id === chat?.id) {
+          setChat(null);
+          setText("");
+        }
+      },
+      () => setFailed(true),
+    );
+  }
+
   const messages = chat?.messages ?? [];
   const said = (position: number) => {
     const before = messages.slice(0, position).findLast((message) => message.from === "owner");
@@ -145,31 +161,18 @@ export function Studio({ actions }: { actions: StudioActions }) {
         </header>
 
         {past ? (
-          <nav aria-label={t.history} className="max-h-64 overflow-y-auto border-b border-divider">
-            {past.length === 0 ? <p className="p-4 text-sm text-muted">{t.noHistory}</p> : null}
-            <ul>
-              {past.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-current={item.id === chat?.id}
-                    className="flex w-full justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-secondary aria-[current=true]:bg-tertiary"
-                    onClick={() => {
-                      setPast(null);
-                      setSide("after");
-                      run(() => actions.open(item.id));
-                    }}
-                  >
-                    <span className="truncate">{item.title}</span>
-                    <time className="shrink-0 font-mono text-xs text-muted">
-                      {item.updatedAt.slice(0, 10)}
-                    </time>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <History
+            items={past}
+            current={chat?.id}
+            busy={busy}
+            onOpen={(id) => {
+              setPast(null);
+              setSide("after");
+              run(() => actions.open(id));
+            }}
+            onRemove={remove}
+            t={t}
+          />
         ) : null}
 
         <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto p-4">

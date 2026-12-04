@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Ai } from "../metamorphosis/ai";
 import type { Change } from "../metamorphosis/changes";
@@ -136,6 +136,11 @@ export function createStudio(contentDir: string, dataDir: string) {
         .flatMap((stored) => (stored ? [stored] : []))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map(({ id, title, updatedAt }) => ({ id, title, updatedAt }));
+    },
+
+    /** Deletes a conversation for good. The resume files are not touched. */
+    async remove(id: string): Promise<void> {
+      if (idPattern.test(id)) await rm(join(dataDir, `${id}.json`), { force: true });
     },
 
     /** Adds a message, to a new conversation when there is no identifier. */

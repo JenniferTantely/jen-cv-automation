@@ -61,6 +61,11 @@ export async function openAction(id: string): Promise<View | null> {
   return studio.open(idSchema.parse(id));
 }
 
+export async function removeAction(id: string): Promise<void> {
+  await assertAllowed();
+  await studio.remove(idSchema.parse(id));
+}
+
 export async function listAction(): Promise<Summary[]> {
   await assertAllowed();
   return studio.list();

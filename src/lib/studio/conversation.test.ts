@@ -100,6 +100,19 @@ describe("studio conversations", () => {
     expect(ai.mock.calls[1]?.[0].at(-1)?.content).not.toContain("IBM.");
   });
 
+  it("deletes a conversation and nothing else", async () => {
+    const ai = answering({ question: "Quand ?" }, { question: "Quoi ?" });
+    const first = await studio().send(null, "Un.", () => ai);
+    const second = await studio().send(null, "Deux.", () => ai);
+    const files = read("resume.fr.yml");
+
+    await studio().remove("../resume.fr");
+    await studio().remove(first.id);
+
+    await expect(studio().list()).resolves.toMatchObject([{ id: second.id }]);
+    expect(read("resume.fr.yml")).toBe(files);
+  });
+
   it("refuses to remove what nobody asked to remove", async () => {
     const view = await studio().send(null, "Plus court.", () =>
       answering(dropTraining, dropTraining),
