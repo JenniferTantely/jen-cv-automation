@@ -172,7 +172,7 @@ The CI job "Build the PDFs" checks that the PDFs build, without a phone number, 
 
 ## Updating the portfolio automatically
 
-When a change to the resume is merged into `main`, the [Portfolio PDFs](.github/workflows/portfolio-pdfs.yml) workflow builds both PDFs with the phone number and opens a pull request in the portfolio. It never merges: you check `/cv` in both languages, then merge. You can also run it by hand from the Actions tab.
+When a change to the resume is merged into `main`, the [Portfolio PDFs](.github/workflows/portfolio-pdfs.yml) workflow builds both PDFs with the phone number and proposes them to the portfolio. It keeps a single pull request, on the `chore/resume-pdfs` branch: nothing happens when only the printing date differs, and a newer version updates the open pull request. It never merges: you check `/cv` in both languages, then merge. You can also run it by hand from the Actions tab.
 
 It needs two repository secrets (Settings, Secrets and variables, Actions):
 
