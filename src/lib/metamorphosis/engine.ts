@@ -27,6 +27,8 @@ export interface Options {
   history?: Turn[];
   /** The language of the interface: questions are asked in it, whatever the message looks like. */
   language?: ResumeLang;
+  /** The question the sentence answers, if it is an answer. */
+  answering?: string;
 }
 
 export type Outcome =
@@ -96,12 +98,16 @@ function evaluate(answer: string, sentence: string, facts: string, sources: Sour
   }
 }
 
+// The note guides the model; it is not part of what the owner said, so it is not a fact.
+const answerNote = (question: string) =>
+  `[This answers your question: "${question}". Complete the earlier request with it, and never ask again for what an earlier message already gives.]`;
+
 /** Turns a sentence into a checked proposal. Nothing is written anywhere. */
 export async function propose(
   sentence: string,
   sources: Sources,
   ai: Ai,
-  { now = new Date(), history = [], language }: Options = {},
+  { now = new Date(), history = [], language, answering }: Options = {},
 ): Promise<Outcome> {
   // What the person said, in this message and the earlier ones, with the dates meant by words
   // such as "today". Only their own words count as facts, never those of the assistant.
@@ -110,7 +116,7 @@ export async function propose(
   const dated = (text: string) => (dates.length > 0 ? `${text}\n(${dates.join("; ")})` : text);
   const facts = dated(said.join("\n"));
   const messages: Message[] = buildMessages(
-    dated(sentence),
+    answering ? `${dated(sentence)}\n${answerNote(answering)}` : dated(sentence),
     parseResume(sources.fr, "resume.fr.yml"),
     parseResume(sources.en, "resume.en.yml"),
     history,

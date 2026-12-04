@@ -54,6 +54,16 @@ describe("studio conversations", () => {
     await expect(studio().list()).resolves.toMatchObject([{ title: "Plus court." }]);
   });
 
+  it("tells the model which question a reply answers", async () => {
+    const ai = answering({ question: "Quel organisme ?" }, { question: "Quel titre ?" });
+    const { id } = await studio().send(null, "J'ai suivi une formation.", () => ai);
+    await studio().send(id, "IBM", () => ai);
+
+    const sent = ai.mock.calls[1]?.[0].at(-1)?.content;
+    expect(sent).toContain('This answers your question: "Quel organisme ?"');
+    expect(sent).toContain("owner: J'ai suivi une formation.");
+  });
+
   it("refuses to remove what nobody asked to remove", async () => {
     const view = await studio().send(null, "Plus court.", () =>
       answering(dropTraining, dropTraining),

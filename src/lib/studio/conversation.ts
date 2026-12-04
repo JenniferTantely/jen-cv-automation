@@ -139,11 +139,14 @@ export function createStudio(contentDir: string, dataDir: string) {
         stored.drafts = [await files()];
       }
       const history = remembered(stored.messages);
+      const previous = stored.messages.at(-1);
+      const answering =
+        previous?.from === "assistant" && previous.kind === "question" ? previous.text : undefined;
       stored.messages.push({ from: "owner", text });
 
       let reply: Reply;
       try {
-        const outcome = await propose(text, last(stored), ai(), { history, language });
+        const outcome = await propose(text, last(stored), ai(), { history, language, answering });
         if (outcome.status === "question") {
           reply = { kind: "question", text: outcome.question, corrections: outcome.corrections };
         } else if (outcome.status === "rejected") {
