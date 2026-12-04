@@ -186,6 +186,7 @@ export function Studio({
         {!busy && result?.status === "rejected" ? (
           <div className={card}>
             <p>{t.rejected}</p>
+            <p className="mt-1 text-sm">{t.hint}</p>
             <ul className="mt-2 list-disc pl-5 text-sm text-muted">
               {result.problems.map((problem) => (
                 <li key={problem}>{problem}</li>

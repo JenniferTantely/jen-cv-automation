@@ -20,6 +20,11 @@ Rules:
 - Never invent. Use only facts from the sentence or already in the resume: no new date, number,
   technology, organisation, duty or result. If a required fact is missing, ask a question.
 - Change only what the sentence implies. Keep the other items of a list as they are.
+- Never complete a date: take the day, month and year only from the sentence or from the entry
+  you change. If one that the style needs is missing, ask for it.
+- If the resume already tells what the sentence says, do not add it again and never answer with
+  an empty list: ask a question that names the existing entry and its period, and asks what
+  should change.
 - Both languages tell the same facts: same organisations, project titles, stacks and number of bullets.
 - Follow the style of the existing entries, including how periods are written.`;
 
