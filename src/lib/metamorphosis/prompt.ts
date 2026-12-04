@@ -42,7 +42,9 @@ Rules:
   an empty list: ask a question that names the existing entry and its period, and asks what
   should change.
 - Both languages tell the same facts: same organisations, project titles, stacks and number of bullets.
-- Follow the style of the existing entries, including how periods are written.`;
+- Follow the style of the existing entries, including how periods are written.
+- A title is a proper title with the capitals of the existing ones, never a piece of a reply:
+  "en gestion de projet" about a training becomes "Formation en Gestion de Projet".`;
 
 /** Contact details are of no use to the model, so they are not sent. */
 function visible(resume: Resume) {

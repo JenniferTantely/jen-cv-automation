@@ -10,7 +10,7 @@ import { relativeDates } from "./dates";
 import { findDuplicates } from "./duplicates";
 import { findUnsupportedFacts } from "./facts";
 import { buildMessages } from "./prompt";
-import { answerSchema } from "./proposal";
+import { answerSchema, type Operation } from "./proposal";
 
 export type Sources = Record<ResumeLang, string>;
 
@@ -29,6 +29,20 @@ export interface Options {
   language?: ResumeLang;
   /** The question the sentence answers, if it is an answer. */
   answering?: string;
+}
+
+// "en client management" is how a reply is worded, not a title.
+const dangling = /^(?:(?:en|de|des|du|sur|in|on|about)\s|d['’])/i;
+
+function badTitles(operations: Operation[]) {
+  return operations.flatMap((operation) => {
+    if (operation.type !== "add" && operation.type !== "update") return [];
+    return [operation.fr, operation.en].flatMap((entry) =>
+      "title" in entry && typeof entry.title === "string" && dangling.test(entry.title)
+        ? [entry.title]
+        : [],
+    );
+  });
 }
 
 export type Outcome =
@@ -66,6 +80,11 @@ function evaluate(answer: string, sentence: string, facts: string, sources: Sour
   };
   if (operations.some((operation) => operation.type === "remove") && !asksToRemove.test(facts)) {
     return reject("Removing was not asked");
+  }
+
+  const titles = badTitles(operations);
+  if (titles.length > 0) {
+    return reject(...titles.map((title) => `A title cannot start with a preposition: ${title}`));
   }
 
   const duplicates = findDuplicates(operations, [resumes.fr, resumes.en]);

@@ -12,6 +12,10 @@ const french: [RegExp, string][] = [
   ],
   [/^Already in your resume: (.+)$/, "Déjà dans votre CV : $1"],
   [/^Nothing would change$/, "Rien ne changerait"],
+  [
+    /^A title cannot start with a preposition: (.+)$/,
+    "Un titre ne peut pas commencer par « en » ou « de » : $1",
+  ],
   [/^Removing was not asked$/, "Une suppression a été proposée sans que vous la demandiez"],
   [
     /^French and English would no longer tell the same facts$/,

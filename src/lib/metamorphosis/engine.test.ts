@@ -181,6 +181,31 @@ describe("propose", () => {
     expect(ai.mock.calls[0]?.[0][0]?.content).toContain("Write your questions in French");
   });
 
+  it("sends back a title that starts like a reply, and takes the corrected one", async () => {
+    const training = (fr: string, en: string) => ({
+      operations: [
+        {
+          type: "add",
+          section: "training",
+          fr: { title: fr, org: "IBM", period: "2026" },
+          en: { title: en, org: "IBM", period: "2026" },
+        },
+      ],
+    });
+    const ai = answering(
+      training("en gestion de projet", "Project management training"),
+      training("Formation en Gestion de projet", "Project management training"),
+    );
+    const outcome = await propose(
+      "Formation IBM en 2026, formation en gestion de projet, project management training.",
+      sources,
+      ai,
+    );
+
+    expect(outcome.status).toBe("proposal");
+    expect(ai).toHaveBeenCalledTimes(2);
+  });
+
   it("passes the question of the model on", async () => {
     const ai = answering({ question: "En quel mois ?" });
     await expect(propose("J'ai fini.", sources, ai)).resolves.toEqual({
