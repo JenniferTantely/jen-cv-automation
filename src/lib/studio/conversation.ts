@@ -9,6 +9,7 @@ import type { Field } from "../metamorphosis/proposal";
 import { parseResume } from "../resume/load";
 import type { Resume, ResumeLang } from "../resume/schema";
 import { diffResumes, type Side } from "./diff";
+import { type Editable, editables, editDraft } from "./editable";
 
 type Reply =
   | { kind: "question"; text: string; fields?: Field[]; corrections: Correction[] }
@@ -21,7 +22,7 @@ type Reply =
     }
   | { kind: "rejected"; problems: string[] }
   | { kind: "error"; text: string }
-  | { kind: "applied" | "undone" | "stale" | "dropped" };
+  | { kind: "applied" | "undone" | "stale" | "dropped" | "edited" };
 
 /** One filled box of a question. */
 export interface Answer {
@@ -44,6 +45,8 @@ export interface View {
   /** The draft differs from the resume files. */
   pending: boolean;
   canUndo: boolean;
+  /** The texts of the draft that can be rewritten by hand. */
+  editable: Editable[];
 }
 
 export interface Summary {
@@ -70,7 +73,8 @@ const last = (stored: Stored) => stored.drafts.at(-1) as Sources;
 function view(stored: Stored): View {
   const { id, title, messages, revision, drafts } = stored;
   const pending = !equal(first(stored), last(stored));
-  return { id, title, messages, revision, pending, canUndo: drafts.length > 1 };
+  const editable = pending ? editables(first(stored), last(stored)) : [];
+  return { id, title, messages, revision, pending, canUndo: drafts.length > 1, editable };
 }
 
 function remembered(messages: ChatMessage[]): Turn[] {
@@ -84,6 +88,7 @@ function remembered(messages: ChatMessage[]): Turn[] {
       if (message.kind === "question") return [{ from: "assistant", text: message.text }];
       if (message.kind === "proposal") return [{ from: "assistant", text: "(draft updated)" }];
       if (message.kind === "undone") return [{ from: "assistant", text: "(last change undone)" }];
+      if (message.kind === "edited") return [{ from: "assistant", text: "(draft edited by hand)" }];
       return [];
     });
 }
@@ -205,6 +210,19 @@ export function createStudio(contentDir: string, dataDir: string) {
         stored.revision += 1;
         stored.messages.push({ from: "assistant", kind: "undone" });
       }
+      return save(stored);
+    },
+
+    /** Rewrites texts of the draft by hand. A refusal changes nothing and says why. */
+    async edit(id: string, edits: Editable[]): Promise<View | { problem: string }> {
+      const stored = await existing(id);
+      const edited = editDraft(first(stored), last(stored), edits);
+      if ("problem" in edited) return edited;
+      if (equal(edited.sources, last(stored))) return view(stored);
+      stored.drafts.push(edited.sources);
+      if (stored.drafts.length > DRAFTS) stored.drafts.splice(1, 1);
+      stored.revision += 1;
+      stored.messages.push({ from: "assistant", kind: "edited" });
       return save(stored);
     },
 

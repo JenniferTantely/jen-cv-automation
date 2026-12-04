@@ -6,7 +6,9 @@ import { Butterfly } from "@/components/showcase/butterfly";
 import type { ResumeLang } from "@/lib/resume/schema";
 import type { Answer, Summary, View } from "@/lib/studio/conversation";
 import type { Side } from "@/lib/studio/diff";
+import type { Editable } from "@/lib/studio/editable";
 import { studioDictionary } from "./dictionary";
+import { Editor } from "./editor";
 import { History } from "./history";
 import { Message } from "./message";
 import { Placeholder } from "./placeholder";
@@ -23,6 +25,7 @@ export interface StudioActions {
   apply: (id: string) => Promise<View>;
   undo: (id: string) => Promise<View>;
   drop: (id: string) => Promise<View>;
+  edit: (id: string, edits: Editable[]) => Promise<View | { problem: string }>;
   open: (id: string) => Promise<View | null>;
   list: () => Promise<Summary[]>;
   remove: (id: string) => Promise<void>;
@@ -40,6 +43,9 @@ export function Studio({ actions }: { actions: StudioActions }) {
   const [lang, setLang] = useState<ResumeLang>("fr");
   const [side, setSide] = useState<Side>("after");
   const [marked, setMarked] = useState(true);
+  // The conversation whose draft is being rewritten by hand, if any.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [printed] = useState<PrintedCache>(() => new Map());
   const composer = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -68,6 +74,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
   function say(message: string, answers?: Answer[], onFail?: () => void) {
     if (busy) return;
     setSending(message);
+    setEditing(null);
     setSide("after");
     run(
       () => actions.send(chat?.id ?? null, message, locale, ...(answers ? [answers] : [])),
@@ -113,6 +120,21 @@ export function Studio({ actions }: { actions: StudioActions }) {
       },
       () => setFailed(true),
     );
+  }
+
+  function saveEdits(id: string, edits: Editable[]) {
+    setProblem(null);
+    startTransition(async () => {
+      const outcome = await actions
+        .edit(id, edits)
+        .catch(() => ({ problem: "The changes cannot be applied" }));
+      startTransition(() => {
+        if ("problem" in outcome) return setProblem(outcome.problem);
+        setChat(outcome);
+        setEditing(null);
+        setSide("after");
+      });
+    });
   }
 
   const messages = chat?.messages ?? [];
@@ -248,7 +270,18 @@ export function Studio({ actions }: { actions: StudioActions }) {
       </section>
 
       <section aria-label={t.preview} className="flex min-h-[80dvh] flex-col gap-3 p-4 lg:min-h-0">
-        {ready ? (
+        {ready && editing === chat.id ? (
+          <Editor
+            key={`${chat.id}-${chat.revision}`}
+            items={chat.editable}
+            locale={locale}
+            busy={busy}
+            problem={problem}
+            onSave={(edits) => saveEdits(chat.id, edits)}
+            onCancel={() => setEditing(null)}
+            t={t}
+          />
+        ) : ready ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
               <fieldset className="flex gap-1">
@@ -308,7 +341,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
           <Placeholder title={title} hint={hint} waiting={sending !== null} />
         )}
 
-        {chat && !asked && !sending && (pending || chat.canUndo) ? (
+        {chat && !asked && !sending && editing !== chat.id && (pending || chat.canUndo) ? (
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
@@ -318,6 +351,19 @@ export function Studio({ actions }: { actions: StudioActions }) {
             >
               {t.undo}
             </button>
+            {chat.editable.length > 0 ? (
+              <button
+                type="button"
+                className={secondary}
+                disabled={busy}
+                onClick={() => {
+                  setProblem(null);
+                  setEditing(chat.id);
+                }}
+              >
+                {t.edit}
+              </button>
+            ) : null}
             <button
               type="button"
               className={primary}

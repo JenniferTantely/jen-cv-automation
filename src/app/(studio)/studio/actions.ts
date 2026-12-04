@@ -6,6 +6,7 @@ import { createAi } from "@/lib/metamorphosis/ai";
 import { resumeSchema } from "@/lib/resume/schema";
 import { isLoopbackHost, studioEnabled } from "@/lib/studio/access";
 import type { Answer, Summary, View } from "@/lib/studio/conversation";
+import type { Editable } from "@/lib/studio/editable";
 import { studio } from "@/lib/studio/server";
 
 async function assertAllowed() {
@@ -49,6 +50,21 @@ export async function applyAction(id: string): Promise<View> {
 export async function undoAction(id: string): Promise<View> {
   await assertAllowed();
   return studio.undo(idSchema.parse(id));
+}
+
+const editsSchema = z
+  .array(
+    z.object({
+      path: z.string().max(100),
+      fr: z.string().max(600),
+      en: z.string().max(600),
+    }),
+  )
+  .max(60);
+
+export async function editAction(id: string, edits: Editable[]) {
+  await assertAllowed();
+  return studio.edit(idSchema.parse(id), editsSchema.parse(edits));
 }
 
 export async function dropAction(id: string): Promise<View> {

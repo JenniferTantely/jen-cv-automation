@@ -4,6 +4,7 @@ import { studioEnabled } from "@/lib/studio/access";
 import {
   applyAction,
   dropAction,
+  editAction,
   listAction,
   openAction,
   removeAction,
@@ -16,6 +17,7 @@ const actions = {
   apply: applyAction,
   undo: undoAction,
   drop: dropAction,
+  edit: editAction,
   open: openAction,
   list: listAction,
   remove: removeAction,
