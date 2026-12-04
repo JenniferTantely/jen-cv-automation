@@ -16,6 +16,7 @@ const proposal: ProposeResult = {
   id: "proposal-1",
   changes: { fr: [change], en: [change] },
   resumes,
+  corrections: [],
 };
 
 afterEach(cleanup);
@@ -43,7 +44,7 @@ describe("Studio", () => {
   it("sends the answer to a question without the words of the question", async () => {
     const propose = vi
       .fn<(sentence: string) => Promise<ProposeResult>>()
-      .mockResolvedValueOnce({ status: "question", question: "En quel mois ?" })
+      .mockResolvedValueOnce({ status: "question", question: "En quel mois ?", corrections: [] })
       .mockResolvedValue(proposal);
     render(<Studio propose={propose} apply={async () => "applied"} />);
     write("J'ai fini.");
@@ -67,6 +68,21 @@ describe("Studio", () => {
     await waitFor(() => expect(wings()).toBe("open"));
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
     expect(wings()).toBe("folded");
+  });
+
+  it("lists the mistakes of the sentence and fixes it on demand", async () => {
+    const corrections = [{ from: "fini", to: "terminé" }];
+    render(
+      <Studio
+        propose={async () => ({ status: "question", question: "Quand ?", corrections })}
+        apply={async () => "applied"}
+      />,
+    );
+    write("J'ai fini.");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Corriger ma phrase" }));
+    expect(screen.getByLabelText("Votre phrase")).toHaveValue("J'ai terminé.");
+    expect(screen.queryByRole("button", { name: "Corriger ma phrase" })).toBeNull();
   });
 
   it("reports a failure instead of a proposal", async () => {

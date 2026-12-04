@@ -4,6 +4,7 @@ import { type FormEvent, useState, useTransition } from "react";
 import type { ProposeResult } from "@/app/(studio)/studio/actions";
 import { Butterfly } from "@/components/showcase/butterfly";
 import type { Change, Value } from "@/lib/metamorphosis/changes";
+import { applyCorrections, quotes } from "@/lib/metamorphosis/corrections";
 import type { ResumeLang } from "@/lib/resume/schema";
 import type { Applied } from "@/lib/studio/session";
 import { type StudioDictionary, studioDictionary } from "./dictionary";
@@ -107,6 +108,12 @@ export function Studio({
     });
   }
 
+  // Only the mistakes still in the text area: an answer to a question is not shown there.
+  const mistakes =
+    result?.status === "question" || result?.status === "proposal"
+      ? result.corrections.filter(({ from }) => quotes(sentence, from))
+      : [];
+
   function reset() {
     setResult(null);
     setApplied(null);
@@ -159,6 +166,27 @@ export function Studio({
         {busy ? <p className="text-accent">{t.thinking}</p> : null}
 
         {applied ? <p className={card}>{applied === "error" ? t.failed : t[applied]}</p> : null}
+
+        {!busy && mistakes.length > 0 ? (
+          <div className={`${card} mb-4`}>
+            <p>{t.mistakes}</p>
+            <ul className="mt-2 text-sm">
+              {mistakes.map(({ from, to }) => (
+                <li key={`${from}-${to}`}>
+                  <del className="text-muted">{from}</del>{" "}
+                  <ins className="text-accent no-underline">{to}</ins>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={`${secondary} mt-3`}
+              onClick={() => setSentence(applyCorrections(sentence, mistakes))}
+            >
+              {t.correct}
+            </button>
+          </div>
+        ) : null}
 
         {!busy && result?.status === "question" ? (
           <form onSubmit={answer} className={`${card} grid gap-3`}>

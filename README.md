@@ -139,7 +139,10 @@ bun run metamorphosis "In December 2026 I took the Introduction to Kubernetes tr
 It proposes the change in both languages, shows each field before and after, and writes
 [`content/`](content) only if you accept. It never commits. Add `--dry-run` to only look.
 
-- **It asks instead of guessing**: if a date or another fact is missing, you get a question.
+- **It asks instead of guessing**: if a date or another fact is missing, or your resume already
+  says it, you get a question. An entry that already exists is never added twice.
+- **Writing mistakes**: those of your sentence are listed with their correction. A correction
+  that would change a number or a word is dropped.
 - **Fact guard**: every new number, month and name must come from your sentence or your resume,
   and a technology cannot slip from one job into another. This is plain code, not a second model.
   It cannot judge a claim written in ordinary words, so read the proposal.
