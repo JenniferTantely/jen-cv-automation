@@ -162,8 +162,8 @@ your email address, links or name. One page is still checked when the PDFs are b
 bun run studio   # then open http://localhost:3000/studio
 ```
 
-A chat on one side, the resume it is shaping on the other. Say what changed, answer the
-questions under them, then adjust the same draft: "remove the Wally project" keeps what you
+A chat on one side, the resume it is shaping on the other. Say what changed, fill in the
+missing details in the form under a question (or drop the request), then adjust the same draft: "remove the Wally project" keeps what you
 added before. The PDF is only printed once a proposal is ready, in both languages, before or
 after the draft, with the changes highlighted, in the viewer of your browser so you can zoom.
 Its pages are counted. You can undo the last change, and nothing reaches [`content/`](content)

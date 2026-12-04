@@ -83,8 +83,17 @@ const corrections = z
   .max(10)
   .optional();
 
+// The details a question asks for, so that they can be filled in at once.
+const field = z.strictObject({
+  label: line,
+  value: z.string().trim().max(200).optional(),
+  example: z.string().trim().max(200).optional(),
+});
+
+export type Field = z.infer<typeof field>;
+
 export const answerSchema = z.union([
-  z.strictObject({ question: line, corrections }),
+  z.strictObject({ question: line, fields: z.array(field).max(6).optional(), corrections }),
   z.strictObject({ operations: z.array(operation).min(1).max(6), corrections }),
 ]);
 

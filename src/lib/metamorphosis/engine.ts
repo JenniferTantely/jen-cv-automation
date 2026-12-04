@@ -8,10 +8,10 @@ import { type Change, toChanges } from "./changes";
 import { type Correction, usableCorrections } from "./corrections";
 import { relativeDates } from "./dates";
 import { findDuplicates } from "./duplicates";
-import { findUnsupportedFacts } from "./facts";
+import { findUnsupportedFacts, isSaid } from "./facts";
 import { futurePeriods } from "./future";
 import { buildMessages } from "./prompt";
-import { answerSchema, type Operation } from "./proposal";
+import { answerSchema, type Field, type Operation } from "./proposal";
 
 export type Sources = Record<ResumeLang, string>;
 
@@ -30,6 +30,8 @@ export interface Options {
   language?: ResumeLang;
   /** The question the sentence answers, if it is an answer. */
   answering?: string;
+  /** How the sentence is shown to the model when it came from a form: with its labels. */
+  wording?: string;
 }
 
 // "en client management" is how a reply is worded, not a title.
@@ -47,7 +49,7 @@ function badTitles(operations: Operation[]) {
 }
 
 export type Outcome =
-  | { status: "question"; question: string; corrections: Correction[] }
+  | { status: "question"; question: string; fields: Field[]; corrections: Correction[] }
   | {
       status: "proposal";
       changes: Record<ResumeLang, Change[]>;
@@ -79,7 +81,11 @@ function evaluate(
   if (!parsed.success) return reject(z.prettifyError(parsed.error));
   const corrections = usableCorrections(parsed.data.corrections ?? [], sentence);
   if ("question" in parsed.data) {
-    return { status: "question", question: parsed.data.question, corrections };
+    // A box already filled would be sent back as the owner's own words: only theirs may be.
+    const fields = (parsed.data.fields ?? []).map(({ value, ...field }) =>
+      value && isSaid(value, facts) ? { ...field, value } : field,
+    );
+    return { status: "question", question: parsed.data.question, fields, corrections };
   }
 
   const { operations } = parsed.data;
@@ -139,7 +145,7 @@ export async function propose(
   sentence: string,
   sources: Sources,
   ai: Ai,
-  { now = new Date(), history = [], language, answering }: Options = {},
+  { now = new Date(), history = [], language, answering, wording = sentence }: Options = {},
 ): Promise<Outcome> {
   // What the person said, in this message and the earlier ones, with the dates meant by words
   // such as "today". Only their own words count as facts, never those of the assistant.
@@ -148,7 +154,7 @@ export async function propose(
   const dated = (text: string) => (dates.length > 0 ? `${text}\n(${dates.join("; ")})` : text);
   const facts = dated(said.join("\n"));
   const messages: Message[] = buildMessages(
-    answering ? `${dated(sentence)}\n${answerNote(answering)}` : dated(sentence),
+    answering ? `${dated(wording)}\n${answerNote(answering)}` : dated(wording),
     parseResume(sources.fr, "resume.fr.yml"),
     parseResume(sources.en, "resume.en.yml"),
     history,

@@ -2,7 +2,7 @@ import type { Change, Value } from "@/lib/metamorphosis/changes";
 import { applyCorrections, type Correction } from "@/lib/metamorphosis/corrections";
 import { resumeLabels } from "@/lib/resume/labels";
 import type { ResumeLang } from "@/lib/resume/schema";
-import type { ChatMessage } from "@/lib/studio/conversation";
+import type { Answer, ChatMessage } from "@/lib/studio/conversation";
 import type { StudioDictionary } from "./dictionary";
 import { translateProblem } from "./problems";
 import { ReplyForm } from "./reply-form";
@@ -91,6 +91,7 @@ export function Message({
   locale,
   onCorrect,
   onReply,
+  onDrop,
   replying,
   latest,
   t,
@@ -102,7 +103,8 @@ export function Message({
   /** Absent while there is no message box to put the corrected sentence in. */
   onCorrect?: (text: string) => void;
   /** Given to the question waiting for its answer. */
-  onReply?: (text: string) => void;
+  onReply?: (text: string, answers?: Answer[]) => void;
+  onDrop?: () => void;
   /** The answer is on its way. */
   replying?: boolean;
   /** Remarks on the writing are only shown under the last answer. */
@@ -156,7 +158,10 @@ export function Message({
         </>
       ) : null}
       {message.kind === "error" ? <p role="alert">{message.text}</p> : null}
-      {message.kind === "applied" || message.kind === "undone" || message.kind === "stale" ? (
+      {message.kind === "applied" ||
+      message.kind === "undone" ||
+      message.kind === "stale" ||
+      message.kind === "dropped" ? (
         <p>{t[message.kind]}</p>
       ) : null}
       {latest && (message.kind === "question" || message.kind === "proposal") ? (
@@ -165,7 +170,13 @@ export function Message({
       {onReply && message.kind === "question" ? (
         // Hidden rather than removed while sending: a failed request keeps what was typed.
         <div hidden={replying}>
-          <ReplyForm question={message.text} onReply={onReply} t={t} />
+          <ReplyForm
+            question={message.text}
+            fields={message.fields ?? []}
+            onReply={onReply}
+            onDrop={() => onDrop?.()}
+            t={t}
+          />
         </div>
       ) : null}
     </li>

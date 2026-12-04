@@ -4,7 +4,7 @@ import Image from "next/image";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { Butterfly } from "@/components/showcase/butterfly";
 import type { ResumeLang } from "@/lib/resume/schema";
-import type { Summary, View } from "@/lib/studio/conversation";
+import type { Answer, Summary, View } from "@/lib/studio/conversation";
 import type { Side } from "@/lib/studio/diff";
 import { studioDictionary } from "./dictionary";
 import { Message } from "./message";
@@ -13,9 +13,15 @@ import { Preview, type PrintedCache } from "./preview";
 import { primary, secondary, toggle } from "./styles";
 
 export interface StudioActions {
-  send: (id: string | null, text: string, language: ResumeLang) => Promise<View>;
+  send: (
+    id: string | null,
+    text: string,
+    language: ResumeLang,
+    answers?: Answer[],
+  ) => Promise<View>;
   apply: (id: string) => Promise<View>;
   undo: (id: string) => Promise<View>;
+  drop: (id: string) => Promise<View>;
   open: (id: string) => Promise<View | null>;
   list: () => Promise<Summary[]>;
 }
@@ -57,11 +63,14 @@ export function Studio({ actions }: { actions: StudioActions }) {
     });
   }
 
-  function say(message: string, onFail?: () => void) {
+  function say(message: string, answers?: Answer[], onFail?: () => void) {
     if (busy) return;
     setSending(message);
     setSide("after");
-    run(() => actions.send(chat?.id ?? null, message, locale), onFail);
+    run(
+      () => actions.send(chat?.id ?? null, message, locale, ...(answers ? [answers] : [])),
+      onFail,
+    );
   }
 
   function submit(event?: FormEvent) {
@@ -69,7 +78,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
     const message = text.trim();
     if (!message || busy) return;
     setText("");
-    say(message, () => setText(message));
+    say(message, undefined, () => setText(message));
   }
 
   function write(value: string) {
@@ -182,6 +191,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
                 locale={locale}
                 onCorrect={asked ? undefined : write}
                 onReply={asked && position === messages.length - 1 ? say : undefined}
+                onDrop={() => chat && run(() => actions.drop(chat.id))}
                 replying={sending !== null}
                 latest={position === messages.length - 1 && sending === null}
                 t={t}

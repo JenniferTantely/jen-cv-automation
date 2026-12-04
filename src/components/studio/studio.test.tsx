@@ -37,6 +37,7 @@ function actions(overrides: Partial<StudioActions> = {}) {
       }),
     ),
     undo: vi.fn(async () => drafted),
+    drop: vi.fn(async () => drafted),
     open: vi.fn(async () => drafted),
     list: vi.fn(async () => [{ id: "chat-1", title: "Ancienne demande", updatedAt: "2026-12-04" }]),
     ...overrides,
@@ -121,6 +122,53 @@ describe("Studio", () => {
     render(<Studio actions={actions({ send: async () => late })} />);
     say("Plus court.");
     expect(await screen.findByRole("alert")).toHaveTextContent("Date à venir : 10 déc. 2026");
+  });
+
+  it("fills the missing details at once, or drops the request", async () => {
+    const question = view(
+      [
+        {
+          from: "assistant",
+          kind: "question",
+          text: "Il me manque le titre.",
+          fields: [
+            { label: "Organisme", value: "IBM" },
+            { label: "Titre", example: "Formation Cloud" },
+          ],
+          corrections: [],
+        },
+      ],
+      { pending: false, canUndo: false },
+    );
+    const send = vi.fn(async () => question);
+    const drop = vi.fn(async () =>
+      view([{ from: "assistant", kind: "dropped" }], { pending: false, canUndo: false }),
+    );
+    render(<Studio actions={actions({ send, drop })} />);
+    say("Une formation IBM.");
+
+    const title = await screen.findByLabelText("Titre");
+    expect(screen.getByLabelText("Organisme")).toHaveValue("IBM");
+    expect(title).toHaveAttribute("placeholder", "ex. Formation Cloud");
+    fireEvent.change(title, { target: { value: "Gestion client" } });
+    fireEvent.click(screen.getByRole("button", { name: "Répondre" }));
+    await waitFor(() =>
+      expect(send).toHaveBeenLastCalledWith(
+        "chat-1",
+        "Organisme : IBM\nTitre : Gestion client",
+        "fr",
+        [
+          { label: "Organisme", value: "IBM" },
+          { label: "Titre", value: "Gestion client" },
+        ],
+      ),
+    );
+
+    const abandon = await screen.findByRole("button", { name: "Abandonner" });
+    await waitFor(() => expect(screen.queryByText("Métamorphose en cours…")).toBeNull());
+    fireEvent.click(abandon);
+    expect(await screen.findByLabelText("Votre message")).toBeInTheDocument();
+    expect(drop).toHaveBeenCalledWith("chat-1");
   });
 
   it("sends with Enter, and keeps a new line for Shift and Enter", async () => {

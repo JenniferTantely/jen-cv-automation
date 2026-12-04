@@ -211,6 +211,7 @@ describe("propose", () => {
     await expect(propose("J'ai fini.", sources, ai)).resolves.toEqual({
       status: "question",
       question: "En quel mois ?",
+      fields: [],
       corrections: [],
     });
   });

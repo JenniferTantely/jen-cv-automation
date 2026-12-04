@@ -5,6 +5,10 @@ From one sentence of its owner, answer with a single JSON object and nothing els
 
 Either ask for what is missing:
 {"question": "one short question"}
+When details of an entry are missing, add the boxes to fill in:
+{"question": "...", "fields": [{"label": "short name of the detail", "value": "what a message
+already gave, in their words", "example": "a made-up example for an empty box"}]}
+List every detail the entry needs, given or missing. No fields for a yes or no or open question.
 
 Or propose the changes:
 {"operations": [ ... ]}

@@ -135,6 +135,10 @@ const modes: Record<string, Mode> = {
   role: "title",
 };
 
+/** Whether every word of a text comes from what the owner said. */
+export const isSaid = (text: string, said: string) =>
+  unsupported(text, knownFrom([said]), "every").length === 0;
+
 function strings(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (value && typeof value === "object") return Object.values(value).flatMap(strings);

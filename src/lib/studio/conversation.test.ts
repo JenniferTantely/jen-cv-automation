@@ -64,6 +64,42 @@ describe("studio conversations", () => {
     expect(sent).toContain("owner: J'ai suivi une formation.");
   });
 
+  it("fills a box only with the owner's words, and takes the boxes as their answer", async () => {
+    const boxes = {
+      question: "Il me manque le titre.",
+      fields: [
+        { label: "Organisme", value: "IBM" },
+        { label: "Titre", value: "Certification Azure" },
+      ],
+    };
+    const ai = answering(boxes, { question: "Quand ?" });
+    const asked = await studio().send(null, "Une formation IBM.", () => ai);
+    expect(asked.messages.at(-1)).toMatchObject({
+      fields: [{ label: "Organisme", value: "IBM" }, { label: "Titre" }],
+    });
+    expect(JSON.stringify(asked.messages.at(-1))).not.toContain("Azure");
+
+    const answered = await studio().send(asked.id, "Titre : Cloud", () => ai, "fr", [
+      { label: "Titre", value: "Cloud" },
+    ]);
+    expect(answered.messages.at(-2)).toEqual({
+      from: "owner",
+      text: "Titre : Cloud",
+      said: "Cloud",
+    });
+    expect(ai.mock.calls[1]?.[0].at(-1)?.content).toContain("Titre: Cloud");
+  });
+
+  it("forgets a request that was dropped", async () => {
+    const ai = answering({ question: "Quand ?" }, summary("Court.", "Short."));
+    const { id } = await studio().send(null, "Une formation chez IBM.", () => ai);
+    const dropped = await studio().drop(id);
+    expect(dropped.messages.at(-1)).toMatchObject({ kind: "dropped" });
+
+    await studio().send(id, "Plus court.", () => ai);
+    expect(ai.mock.calls[1]?.[0].at(-1)?.content).not.toContain("IBM.");
+  });
+
   it("refuses to remove what nobody asked to remove", async () => {
     const view = await studio().send(null, "Plus court.", () =>
       answering(dropTraining, dropTraining),

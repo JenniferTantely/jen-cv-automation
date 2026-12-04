@@ -5,12 +5,13 @@ import type { Ai } from "../metamorphosis/ai";
 import type { Change } from "../metamorphosis/changes";
 import type { Correction } from "../metamorphosis/corrections";
 import { propose, type Sources, type Turn } from "../metamorphosis/engine";
+import type { Field } from "../metamorphosis/proposal";
 import { parseResume } from "../resume/load";
 import type { Resume, ResumeLang } from "../resume/schema";
 import { diffResumes, type Side } from "./diff";
 
 type Reply =
-  | { kind: "question"; text: string; corrections: Correction[] }
+  | { kind: "question"; text: string; fields?: Field[]; corrections: Correction[] }
   | {
       kind: "proposal";
       changes: Record<ResumeLang, Change[]>;
@@ -20,9 +21,18 @@ type Reply =
     }
   | { kind: "rejected"; problems: string[] }
   | { kind: "error"; text: string }
-  | { kind: "applied" | "undone" | "stale" };
+  | { kind: "applied" | "undone" | "stale" | "dropped" };
 
-export type ChatMessage = { from: "owner"; text: string } | ({ from: "assistant" } & Reply);
+/** One filled box of a question. */
+export interface Answer {
+  label: string;
+  value: string;
+}
+
+/** `said` holds the owner's own words when the text also carries the labels of a form. */
+export type ChatMessage =
+  | { from: "owner"; text: string; said?: string }
+  | ({ from: "assistant" } & Reply);
 
 /** What the browser sees of a conversation: never the files themselves. */
 export interface View {
@@ -64,13 +74,18 @@ function view(stored: Stored): View {
 }
 
 function remembered(messages: ChatMessage[]): Turn[] {
-  return messages.slice(-REMEMBERED).flatMap((message): Turn[] => {
-    if (message.from === "owner") return [{ from: "owner", text: message.text }];
-    if (message.kind === "question") return [{ from: "assistant", text: message.text }];
-    if (message.kind === "proposal") return [{ from: "assistant", text: "(draft updated)" }];
-    if (message.kind === "undone") return [{ from: "assistant", text: "(last change undone)" }];
-    return [];
-  });
+  // A request that was dropped is not to be taken up again.
+  const dropped = messages.findLastIndex((m) => m.from === "assistant" && m.kind === "dropped");
+  return messages
+    .slice(dropped + 1)
+    .slice(-REMEMBERED)
+    .flatMap((message): Turn[] => {
+      if (message.from === "owner") return [{ from: "owner", text: message.said ?? message.text }];
+      if (message.kind === "question") return [{ from: "assistant", text: message.text }];
+      if (message.kind === "proposal") return [{ from: "assistant", text: "(draft updated)" }];
+      if (message.kind === "undone") return [{ from: "assistant", text: "(last change undone)" }];
+      return [];
+    });
 }
 
 /**
@@ -129,6 +144,7 @@ export function createStudio(contentDir: string, dataDir: string) {
       text: string,
       ai: () => Ai,
       language: ResumeLang = "fr",
+      answers: Answer[] = [],
     ): Promise<View> {
       const stored: Stored = id
         ? await existing(id)
@@ -148,13 +164,18 @@ export function createStudio(contentDir: string, dataDir: string) {
       const previous = stored.messages.at(-1);
       const answering =
         previous?.from === "assistant" && previous.kind === "question" ? previous.text : undefined;
-      stored.messages.push({ from: "owner", text });
+      // The labels of a form are the assistant's words: only the values are the owner's.
+      const said = answers.length > 0 ? answers.map((a) => a.value).join("\n") : text;
+      const wording = answers.map((a) => `${a.label}: ${a.value}`).join("\n") || undefined;
+      stored.messages.push({ from: "owner", text, ...(wording ? { said } : {}) });
 
       let reply: Reply;
       try {
-        const outcome = await propose(text, last(stored), ai(), { history, language, answering });
+        const options = { history, language, answering, wording };
+        const outcome = await propose(said, last(stored), ai(), options);
         if (outcome.status === "question") {
-          reply = { kind: "question", text: outcome.question, corrections: outcome.corrections };
+          const { question, fields, corrections } = outcome;
+          reply = { kind: "question", text: question, fields, corrections };
         } else if (outcome.status === "rejected") {
           reply = { kind: "rejected", problems: outcome.problems };
         } else {
@@ -179,6 +200,15 @@ export function createStudio(contentDir: string, dataDir: string) {
         stored.revision += 1;
         stored.messages.push({ from: "assistant", kind: "undone" });
       }
+      return save(stored);
+    },
+
+    /** Gives up the question that waits; the draft stays as it is. */
+    async drop(id: string): Promise<View> {
+      const stored = await existing(id);
+      const latest = stored.messages.at(-1);
+      if (latest?.from !== "assistant" || latest.kind !== "question") return view(stored);
+      stored.messages.push({ from: "assistant", kind: "dropped" });
       return save(stored);
     },
 
