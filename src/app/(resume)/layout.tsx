@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { loadResume } from "@/lib/resume/load";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,10 +14,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Jennifer RAFATRO - CV",
-  description: "Resume of Jennifer RAFATRO, full-stack developer.",
-};
+export function generateMetadata(): Metadata {
+  const { basics } = loadResume("en");
+  return { title: `${basics.name} - CV`, description: `Resume of ${basics.name}, ${basics.role}.` };
+}
 
 export default function ResumeLayout({ children }: { children: ReactNode }) {
   return (

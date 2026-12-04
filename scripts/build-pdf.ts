@@ -11,6 +11,8 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { chromium } from "playwright";
+import config from "../cv.config";
+import { pdfFileName } from "../src/lib/pdf-name";
 
 const languages = ["fr", "en"] as const;
 const outDir = join(process.cwd(), "out");
@@ -90,7 +92,7 @@ async function main() {
         );
       }
 
-      const file = join(outDir, `cv_jennifer_${lang}.pdf`);
+      const file = join(outDir, pdfFileName(config.resume.pdfName, lang));
       await writeFile(file, pdf);
       console.log(`ok ${file}`);
     }
