@@ -13,7 +13,7 @@ import { Preview, type PrintedCache } from "./preview";
 import { primary, secondary, toggle } from "./styles";
 
 export interface StudioActions {
-  send: (id: string | null, text: string) => Promise<View>;
+  send: (id: string | null, text: string, language: ResumeLang) => Promise<View>;
   apply: (id: string) => Promise<View>;
   undo: (id: string) => Promise<View>;
   open: (id: string) => Promise<View | null>;
@@ -61,7 +61,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
     if (busy) return;
     setSending(message);
     setSide("after");
-    run(() => actions.send(chat?.id ?? null, message), onFail);
+    run(() => actions.send(chat?.id ?? null, message, locale), onFail);
   }
 
   function submit(event?: FormEvent) {

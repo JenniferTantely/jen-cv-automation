@@ -22,6 +22,13 @@ export interface Turn {
 
 const asksToRemove = /\b(enl[eè]v|retir|supprim|effac|vire[rz]?\b|sans\b|remove|delete|drop)/i;
 
+export interface Options {
+  now?: Date;
+  history?: Turn[];
+  /** The language of the interface: questions are asked in it, whatever the message looks like. */
+  language?: ResumeLang;
+}
+
 export type Outcome =
   | { status: "question"; question: string; corrections: Correction[] }
   | {
@@ -94,8 +101,7 @@ export async function propose(
   sentence: string,
   sources: Sources,
   ai: Ai,
-  now = new Date(),
-  history: Turn[] = [],
+  { now = new Date(), history = [], language }: Options = {},
 ): Promise<Outcome> {
   // What the person said, in this message and the earlier ones, with the dates meant by words
   // such as "today". Only their own words count as facts, never those of the assistant.
@@ -108,6 +114,7 @@ export async function propose(
     parseResume(sources.fr, "resume.fr.yml"),
     parseResume(sources.en, "resume.en.yml"),
     history,
+    language,
   );
   let problems: string[] = [];
 

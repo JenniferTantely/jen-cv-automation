@@ -91,7 +91,7 @@ describe("Studio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Répondre" }));
 
     await asked("/studio/pdf/chat-1/fr?v=1&marks=1");
-    expect(send).toHaveBeenLastCalledWith("chat-1", "En août.");
+    expect(send).toHaveBeenLastCalledWith("chat-1", "En août.", "fr");
     expect(screen.getByLabelText("Votre message")).toBeInTheDocument();
     expect(screen.queryByLabelText("Votre réponse : Quand ?")).toBeNull();
   });
@@ -101,12 +101,12 @@ describe("Studio", () => {
     render(<Studio actions={studio} />);
     say("Plus court.");
     expect(await screen.findByText("Nouveau résumé")).toBeInTheDocument();
-    expect(studio.send).toHaveBeenLastCalledWith(null, "Plus court.");
+    expect(studio.send).toHaveBeenLastCalledWith(null, "Plus court.", "fr");
     expect(screen.getByLabelText("Votre message")).toHaveValue("");
 
     say("Enlève la formation.");
     await waitFor(() =>
-      expect(studio.send).toHaveBeenLastCalledWith("chat-1", "Enlève la formation."),
+      expect(studio.send).toHaveBeenLastCalledWith("chat-1", "Enlève la formation.", "fr"),
     );
     expect(studio.apply).not.toHaveBeenCalled();
 

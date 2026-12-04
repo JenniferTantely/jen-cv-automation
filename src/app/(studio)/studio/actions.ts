@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createAi } from "@/lib/metamorphosis/ai";
+import { resumeSchema } from "@/lib/resume/schema";
 import { isLoopbackHost, studioEnabled } from "@/lib/studio/access";
 import type { Summary, View } from "@/lib/studio/conversation";
 import { studio } from "@/lib/studio/server";
@@ -16,10 +17,13 @@ async function assertAllowed() {
 const idSchema = z.uuid();
 const textSchema = z.string().trim().min(1).max(1500);
 
-export async function sendAction(id: string | null, text: string): Promise<View> {
+export async function sendAction(id: string | null, text: string, language: string): Promise<View> {
   await assertAllowed();
-  return studio.send(id === null ? null : idSchema.parse(id), textSchema.parse(text), () =>
-    createAi(process.env),
+  return studio.send(
+    id === null ? null : idSchema.parse(id),
+    textSchema.parse(text),
+    () => createAi(process.env),
+    resumeSchema.shape.lang.parse(language),
   );
 }
 

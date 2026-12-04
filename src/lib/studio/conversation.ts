@@ -118,7 +118,12 @@ export function createStudio(contentDir: string, dataDir: string) {
     },
 
     /** Adds a message, to a new conversation when there is no identifier. */
-    async send(id: string | null, text: string, ai: () => Ai, now?: Date): Promise<View> {
+    async send(
+      id: string | null,
+      text: string,
+      ai: () => Ai,
+      language: ResumeLang = "fr",
+    ): Promise<View> {
       const stored: Stored = id
         ? await existing(id)
         : {
@@ -138,7 +143,7 @@ export function createStudio(contentDir: string, dataDir: string) {
 
       let reply: Reply;
       try {
-        const outcome = await propose(text, last(stored), ai(), now, history);
+        const outcome = await propose(text, last(stored), ai(), { history, language });
         if (outcome.status === "question") {
           reply = { kind: "question", text: outcome.question, corrections: outcome.corrections };
         } else if (outcome.status === "rejected") {

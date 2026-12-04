@@ -4,7 +4,7 @@ const instructions = `You update a resume kept in French (fr) and English (en).
 From one sentence of its owner, answer with a single JSON object and nothing else.
 
 Either ask for what is missing:
-{"question": "one short question, in the language of the sentence"}
+{"question": "one short question"}
 
 Or propose the changes:
 {"operations": [ ... ]}
@@ -61,12 +61,20 @@ export function buildMessages(
   fr: Resume,
   en: Resume,
   history: { from: "owner" | "assistant"; text: string }[] = [],
+  language?: Resume["lang"],
 ) {
   const resume = JSON.stringify({ fr: visible(fr), en: visible(en) });
   const earlier = history.map((turn) => `${turn.from}: ${turn.text}`).join("\n");
   const talk = earlier ? `\n\nEarlier in this conversation:\n${earlier}` : "";
   return [
-    { role: "system" as const, content: instructions },
+    {
+      role: "system" as const,
+      content: `${instructions}\n- ${
+        language
+          ? `Write your questions in ${language === "fr" ? "French" : "English"}, whatever the sentence looks like.`
+          : "Write your questions in the language of the sentence."
+      }`,
+    },
     {
       role: "user" as const,
       content: `Resume as JSON:\n${resume}${talk}\n\nSentence:\n${sentence}`,

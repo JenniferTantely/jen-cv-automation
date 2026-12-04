@@ -125,9 +125,11 @@ describe("propose", () => {
     const ai = answering(answer);
     const text = "Aujourd'hui j'ai suivi une formation Docker chez Contoso.";
 
-    await expect(propose(text, sources, ai, new Date(2026, 11, 4))).resolves.toMatchObject({
-      status: "proposal",
-    });
+    await expect(propose(text, sources, ai, { now: new Date(2026, 11, 4) })).resolves.toMatchObject(
+      {
+        status: "proposal",
+      },
+    );
     expect(ai.mock.calls[0]?.[0].at(-1)?.content).toContain("today = 4 décembre 2026");
   });
 
@@ -171,6 +173,12 @@ describe("propose", () => {
     expect(after.projects).toEqual(before.projects.slice(1));
     expect(after.training).toEqual(before.training.slice(1));
     expect(after.summary).toBe("Short.");
+  });
+
+  it("asks its questions in the language of the interface", async () => {
+    const ai = answering({ question: "Quand ?" });
+    await propose("client management", sources, ai, { language: "fr" });
+    expect(ai.mock.calls[0]?.[0][0]?.content).toContain("Write your questions in French");
   });
 
   it("passes the question of the model on", async () => {
