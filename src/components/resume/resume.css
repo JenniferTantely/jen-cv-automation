@@ -172,3 +172,21 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+/* The changes of a proposal, in the studio preview. A shadow widens the highlight without
+   moving anything: the page stays the one that would be printed. */
+.resume .changed {
+  border-radius: 1px;
+  background: rgb(124 58 237 / 0.3);
+  box-shadow: 0 0 0 1mm rgb(124 58 237 / 0.3);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* A wide band behind the whole line, so the eye finds the change at once. */
+.resume :is(p, li, .row):has(.changed) {
+  border-radius: 2px;
+  background: rgb(124 58 237 / 0.18);
+  box-shadow: 0 0 0 1.2mm rgb(124 58 237 / 0.18);
+}
