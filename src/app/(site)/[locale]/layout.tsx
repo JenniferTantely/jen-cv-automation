@@ -3,7 +3,7 @@ import { Plus_Jakarta_Sans, Sometype_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { getDictionary, isLocale, locales } from "@/lib/showcase/i18n";
-import { AUTHOR_NAME, PORTFOLIO_URL } from "@/lib/showcase/site";
+import { AUTHOR_NAME, AUTHOR_URL } from "@/lib/showcase/site";
 import "../showcase.css";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
@@ -20,7 +20,7 @@ export async function generateMetadata(props: LayoutProps<"/[locale]">): Promise
   return {
     title: meta.title,
     description: meta.description,
-    authors: [{ name: AUTHOR_NAME, url: PORTFOLIO_URL }],
+    authors: [{ name: AUTHOR_NAME, url: AUTHOR_URL }],
     creator: AUTHOR_NAME,
     alternates: { languages: { en: "/en", fr: "/fr" } },
   };
