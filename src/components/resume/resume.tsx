@@ -1,7 +1,9 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { resumeLabels } from "@/lib/resume/labels";
 import type { Resume as ResumeData } from "@/lib/resume/schema";
 import "./resume.css";
+import config from "../../../cv.config";
 
 type Entry = ResumeData["education"][number];
 
@@ -31,27 +33,33 @@ function EntryList({ entries }: { entries: Entry[] }) {
  */
 export function Resume({
   resume,
-  photo = "/assets/photo.png",
+  photo = config.resume.photo,
 }: {
   resume: ResumeData;
-  photo?: string;
+  photo?: string | null;
 }) {
   const { basics } = resume;
   const labels = resumeLabels[resume.lang];
 
   return (
-    <article className="resume" lang={resume.lang}>
+    <article
+      className="resume"
+      lang={resume.lang}
+      style={{ "--violet": config.resume.accentColor } as CSSProperties}
+    >
       <div className="bar" />
       <header>
-        <Image
-          className="photo"
-          src={photo}
-          alt={basics.name}
-          width={315}
-          height={315}
-          priority
-          unoptimized
-        />
+        {photo ? (
+          <Image
+            className="photo"
+            src={photo}
+            alt={basics.name}
+            width={315}
+            height={315}
+            priority
+            unoptimized
+          />
+        ) : null}
         <div>
           <p className="name">{basics.name}</p>
           <h1 className="role">{basics.role}</h1>

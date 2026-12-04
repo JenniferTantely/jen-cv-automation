@@ -1,7 +1,9 @@
 name: Portfolio PDFs
 
 # When the resume changes on main, build the PDFs with the phone number and open a pull
-# request in the portfolio. Nothing is merged automatically: the portfolio PR is reviewed.
+# request in the portfolio set in cv.config.ts. Nothing is merged automatically: the
+# portfolio PR is reviewed. Without a portfolio, or in a fork without the secrets, the
+# workflow does nothing.
 #
 # Secrets (Settings > Secrets and variables > Actions):
 #   CV_PHONE         the phone number printed in the PDFs
@@ -13,6 +15,7 @@ on:
     branches: [main]
     paths:
       - content/**
+      - cv.config.ts
       - public/assets/**
       - src/components/resume/**
       - src/lib/resume/**
@@ -26,61 +29,86 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  PORTFOLIO_REPO: JenniferTantely/portfolio-jennifer
-
 jobs:
   portfolio:
     name: Open the portfolio pull request
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check the secrets
-        env:
-          CV_PHONE: ${{ secrets.CV_PHONE }}
-          PORTFOLIO_TOKEN: ${{ secrets.PORTFOLIO_TOKEN }}
-        run: |
-          # Without the phone number the PDFs would silently lose it in the portfolio.
-          test -n "$CV_PHONE" || { echo "::error::The CV_PHONE secret is missing"; exit 1; }
-          test -n "$PORTFOLIO_TOKEN" || { echo "::error::The PORTFOLIO_TOKEN secret is missing"; exit 1; }
-
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: bun install --frozen-lockfile
+
+      - name: Read the portfolio settings
+        id: settings
+        run: bun run scripts/portfolio-settings.ts >> "$GITHUB_OUTPUT"
+
+      - name: Check the secrets
+        id: ready
+        if: steps.settings.outputs.enabled == 'true'
+        env:
+          CV_PHONE: ${{ secrets.CV_PHONE }}
+          PORTFOLIO_TOKEN: ${{ secrets.PORTFOLIO_TOKEN }}
+          IS_FORK: ${{ github.event.repository.fork }}
+        run: |
+          if [ "$IS_FORK" = "true" ] && [ -z "$PORTFOLIO_TOKEN" ]; then
+            echo "::notice::Fork without a PORTFOLIO_TOKEN secret: nothing to publish"
+            exit 0
+          fi
+          # Without the phone number the PDFs would silently lose it in the portfolio.
+          test -n "$CV_PHONE" || { echo "::error::The CV_PHONE secret is missing"; exit 1; }
+          test -n "$PORTFOLIO_TOKEN" || { echo "::error::The PORTFOLIO_TOKEN secret is missing"; exit 1; }
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
       - run: bunx playwright install --with-deps chromium
+        if: steps.ready.outputs.publish == 'true'
       - run: bun run build
+        if: steps.ready.outputs.publish == 'true'
 
       # The PDFs hold the phone number: they are never uploaded as an artifact.
       - name: Build the PDFs
+        if: steps.ready.outputs.publish == 'true'
         env:
           CV_PHONE: ${{ secrets.CV_PHONE }}
         run: bun run pdf
 
       - uses: actions/checkout@v7
+        if: steps.ready.outputs.publish == 'true'
         with:
-          repository: ${{ env.PORTFOLIO_REPO }}
+          repository: ${{ steps.settings.outputs.repository }}
+          ref: ${{ steps.settings.outputs.branch }}
           token: ${{ secrets.PORTFOLIO_TOKEN }}
           path: portfolio
 
       - name: Open the pull request
+        if: steps.ready.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.PORTFOLIO_TOKEN }}
+          PORTFOLIO_REPO: ${{ steps.settings.outputs.repository }}
+          BASE: ${{ steps.settings.outputs.branch }}
+          FOLDER: ${{ steps.settings.outputs.folder }}
+          FILES: ${{ steps.settings.outputs.files }}
           BRANCH: chore/resume-pdfs-${{ github.run_number }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
         run: |
-          cp out/cv_jennifer_fr.pdf out/cv_jennifer_en.pdf portfolio/public/docs/
+          mkdir -p "portfolio/$FOLDER"
+          for file in $FILES; do cp "out/$file" "portfolio/$FOLDER/"; done
           cd portfolio
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add public/docs/cv_jennifer_fr.pdf public/docs/cv_jennifer_en.pdf
+          git add "$FOLDER"
+          if git diff --cached --quiet; then
+            echo "::notice::The PDFs did not change"
+            exit 0
+          fi
           git commit -m "chore(cv): update the resume pdfs"
           git push origin "$BRANCH"
-          gh pr create --repo "$PORTFOLIO_REPO" --base main --head "$BRANCH" \
+          gh pr create --repo "$PORTFOLIO_REPO" --base "$BASE" --head "$BRANCH" \
             --title "chore(cv): update the resume pdfs" \
             --body "Resume PDFs regenerated from the source repository: $SOURCE
 
-          Check /cv in both languages before merging."
+          Check both languages before merging."
