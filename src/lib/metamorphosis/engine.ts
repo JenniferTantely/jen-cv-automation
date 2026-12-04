@@ -90,7 +90,8 @@ function evaluate(
   if ("question" in parsed.data) {
     // A box already filled would be sent back as the owner's own words: only theirs may be.
     const fields = (parsed.data.fields ?? []).map(({ value, label, ...rest }) => {
-      const field = { ...rest, label: boxNames[language ?? "en"][label.toLowerCase()] ?? label };
+      const named = boxNames[language ?? "en"][label.toLowerCase()] ?? label;
+      const field = { ...rest, label: named.charAt(0).toUpperCase() + named.slice(1) };
       return value && isSaid(value, facts) ? { ...field, value } : field;
     });
     return { status: "question", question: parsed.data.question, fields, corrections };
