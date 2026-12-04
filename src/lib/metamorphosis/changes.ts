@@ -4,10 +4,12 @@ import type { Operation } from "./proposal";
 export type Path = (string | number)[];
 export type Value = string | string[] | Record<string, string | string[]>;
 
-/** One edit of one language file. `add` puts a new entry at the top of a list. */
+/** One edit of one language file: `add` puts an entry at the top of a list, `remove` takes
+ * one out. */
 export type Change =
   | { kind: "add"; path: Path; after: Value }
-  | { kind: "set"; path: Path; before: Value; after: Value };
+  | { kind: "set"; path: Path; before: Value; after: Value }
+  | { kind: "remove"; path: Path; before: Value };
 
 function valueAt(resume: Resume, path: Path): Value | undefined {
   let current: unknown = resume;
@@ -34,15 +36,26 @@ export function toChanges(resume: Resume, lang: ResumeLang, operations: Operatio
     if (operation.type === "add") {
       return [{ kind: "add", path: [operation.section], after: operation[lang] as Value }];
     }
+    if (operation.type === "remove") {
+      const path = [operation.section, operation.index];
+      const before = valueAt(resume, path);
+      if (before === undefined) throw new Error(`There is no ${path.join(".")} in the resume`);
+      return [{ kind: "remove", path, before }];
+    }
     return Object.entries(operation[lang]).map(([field, after]) =>
       set(resume, [operation.section, operation.index, field], after as string | string[]),
     );
   });
 
-  const targets = changes.filter((change) => change.kind === "set").map((c) => c.path.join("."));
-  if (new Set(targets).size !== targets.length) throw new Error("The same field is changed twice");
+  const targets = changes.flatMap((change) => (change.kind === "add" ? [] : [change.path]));
+  const names = targets.map((path) => path.join("."));
+  const removed = changes.flatMap((c) => (c.kind === "remove" ? [`${c.path.join(".")}`] : []));
+  const touchesRemoved = names.some((name) => removed.some((gone) => name.startsWith(`${gone}.`)));
+  if (new Set(names).size !== names.length || touchesRemoved) {
+    throw new Error("The same field is changed twice");
+  }
   return changes.filter(
     (change) =>
-      change.kind === "add" || JSON.stringify(change.before) !== JSON.stringify(change.after),
+      change.kind !== "set" || JSON.stringify(change.before) !== JSON.stringify(change.after),
   );
 }

@@ -13,6 +13,7 @@ with operations of these shapes:
 {"type":"add","section":"projects","fr":{"title","tag","period","text","stack"},"en":{...}}
 {"type":"add","section":"education" or "training","fr":{"title","org","period","note" (optional)},"en":{...}}
 {"type":"update","section":"experience" | "projects" | "education" | "training","index":0,"fr":{only the changed fields},"en":{the same fields}}
+{"type":"remove","section":"experience" | "projects" | "education" | "training","index":0}
 {"type":"skill","index":0,"fr":{"items":"full comma separated list"},"en":{"items":"..."}}
 {"type":"text","field":"role" | "summary" | "languages","fr":"...","en":"..."}
 
@@ -25,9 +26,14 @@ and your question without those mistakes. List them in a question too, for examp
 Rules:
 - Never invent. Use only facts from the sentence or already in the resume: no new date, number,
   technology, organisation, duty or result. If a required fact is missing, ask a question.
+- The resume is the current draft: the earlier messages of the conversation are already in it.
+- Remove an entry only when the owner asks for it, to fit on one page for instance. To remove a
+  bullet or a word, update the field with what remains.
 - Change only what the sentence implies. Keep the other items of a list as they are.
 - Never complete a date: take the day, month and year only from the sentence or from the entry
   you change. If one that the style needs is missing, ask for it.
+- A last line in parentheses gives the dates meant by words such as "today" or "last month":
+  use them without asking. "Until today" or "still" means the period is ongoing.
 - If the resume already tells what the sentence says, do not add it again and never answer with
   an empty list: ask a question that names the existing entry and its period, and asks what
   should change.
@@ -50,10 +56,20 @@ function visible(resume: Resume) {
   };
 }
 
-export function buildMessages(sentence: string, fr: Resume, en: Resume) {
+export function buildMessages(
+  sentence: string,
+  fr: Resume,
+  en: Resume,
+  history: { from: "owner" | "assistant"; text: string }[] = [],
+) {
   const resume = JSON.stringify({ fr: visible(fr), en: visible(en) });
+  const earlier = history.map((turn) => `${turn.from}: ${turn.text}`).join("\n");
+  const talk = earlier ? `\n\nEarlier in this conversation:\n${earlier}` : "";
   return [
     { role: "system" as const, content: instructions },
-    { role: "user" as const, content: `Resume as JSON:\n${resume}\n\nSentence:\n${sentence}` },
+    {
+      role: "user" as const,
+      content: `Resume as JSON:\n${resume}${talk}\n\nSentence:\n${sentence}`,
+    },
   ];
 }

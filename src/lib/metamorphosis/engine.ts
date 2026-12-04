@@ -6,12 +6,21 @@ import { type Ai, AiError, type Message } from "./ai";
 import { applyChanges } from "./apply";
 import { type Change, toChanges } from "./changes";
 import { type Correction, usableCorrections } from "./corrections";
+import { relativeDates } from "./dates";
 import { findDuplicates } from "./duplicates";
 import { findUnsupportedFacts } from "./facts";
 import { buildMessages } from "./prompt";
 import { answerSchema } from "./proposal";
 
 export type Sources = Record<ResumeLang, string>;
+
+/** An earlier message of the same conversation. */
+export interface Turn {
+  from: "owner" | "assistant";
+  text: string;
+}
+
+const asksToRemove = /\b(enl[eè]v|retir|supprim|effac|vire[rz]?\b|sans\b|remove|delete|drop)/i;
 
 export type Outcome =
   | { status: "question"; question: string; corrections: Correction[] }
@@ -25,7 +34,7 @@ export type Outcome =
 
 const ATTEMPTS = 2;
 
-function evaluate(answer: string, sentence: string, sources: Sources): Outcome {
+function evaluate(answer: string, sentence: string, facts: string, sources: Sources): Outcome {
   const reject = (...problems: string[]): Outcome => ({ status: "rejected", problems });
 
   let json: unknown;
@@ -46,12 +55,16 @@ function evaluate(answer: string, sentence: string, sources: Sources): Outcome {
     fr: parseResume(sources.fr, "resume.fr.yml"),
     en: parseResume(sources.en, "resume.en.yml"),
   };
+  if (operations.some((operation) => operation.type === "remove") && !asksToRemove.test(facts)) {
+    return reject("Removing was not asked");
+  }
+
   const duplicates = findDuplicates(operations, [resumes.fr, resumes.en]);
   if (duplicates.length > 0) {
     return reject(...duplicates.map((entry) => `Already in your resume: ${entry}`));
   }
 
-  const unsupported = findUnsupportedFacts(operations, sentence, [resumes.fr, resumes.en]);
+  const unsupported = findUnsupportedFacts(operations, facts, [resumes.fr, resumes.en]);
   if (unsupported.length > 0) {
     return reject(...unsupported.map((fact) => `Not in your sentence or resume, ${fact}`));
   }
@@ -77,11 +90,24 @@ function evaluate(answer: string, sentence: string, sources: Sources): Outcome {
 }
 
 /** Turns a sentence into a checked proposal. Nothing is written anywhere. */
-export async function propose(sentence: string, sources: Sources, ai: Ai): Promise<Outcome> {
+export async function propose(
+  sentence: string,
+  sources: Sources,
+  ai: Ai,
+  now = new Date(),
+  history: Turn[] = [],
+): Promise<Outcome> {
+  // What the person said, in this message and the earlier ones, with the dates meant by words
+  // such as "today". Only their own words count as facts, never those of the assistant.
+  const said = [...history.filter((turn) => turn.from === "owner").map((t) => t.text), sentence];
+  const dates = relativeDates(said.join("\n"), now);
+  const dated = (text: string) => (dates.length > 0 ? `${text}\n(${dates.join("; ")})` : text);
+  const facts = dated(said.join("\n"));
   const messages: Message[] = buildMessages(
-    sentence,
+    dated(sentence),
     parseResume(sources.fr, "resume.fr.yml"),
     parseResume(sources.en, "resume.en.yml"),
+    history,
   );
   let problems: string[] = [];
 
@@ -95,7 +121,7 @@ export async function propose(sentence: string, sources: Sources, ai: Ai): Promi
         throw error;
       continue;
     }
-    const outcome = evaluate(answer, sentence, sources);
+    const outcome = evaluate(answer, sentence, facts, sources);
     if (outcome.status !== "rejected") return outcome;
     problems = outcome.problems;
     messages.push(

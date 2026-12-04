@@ -11,7 +11,7 @@ function whole(fragment: string) {
   return new RegExp(`${before}${escaped}${after}`, "u");
 }
 
-export const quotes = (sentence: string, fragment: string) => whole(fragment).test(sentence);
+const quotes = (sentence: string, fragment: string) => whole(fragment).test(sentence);
 
 /** Number of single character edits between two strings. */
 function distance(a: string, b: string): number {

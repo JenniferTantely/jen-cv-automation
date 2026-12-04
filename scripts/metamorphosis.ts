@@ -17,9 +17,11 @@ const file = (lang: (typeof languages)[number]) =>
   join(process.cwd(), "content", `resume.${lang}.yml`);
 
 function show(change: Change) {
-  console.log(`\n  ${change.path.join(".")}${change.kind === "add" ? " (new entry)" : ""}`);
-  if (change.kind === "set") console.log(`  - ${JSON.stringify(change.before)}`);
-  console.log(`  + ${JSON.stringify(change.after)}`);
+  const label =
+    change.kind === "add" ? " (new entry)" : change.kind === "remove" ? " (removed)" : "";
+  console.log(`\n  ${change.path.join(".")}${label}`);
+  if (change.kind !== "add") console.log(`  - ${JSON.stringify(change.before)}`);
+  if (change.kind !== "remove") console.log(`  + ${JSON.stringify(change.after)}`);
 }
 
 async function main(): Promise<number> {

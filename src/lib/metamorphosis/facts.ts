@@ -25,12 +25,34 @@ const monthOf = new Map(months.flatMap((names, month) => names.map((name) => [na
 
 /** Words that are translations of each other and are capitalised in English. */
 const translations = [
-  ["french", "francais"],
-  ["english", "anglais"],
+  ["french", "francais", "francaise"],
+  ["english", "anglais", "anglaise"],
   ["malagasy", "malgache"],
-  ["spanish", "espagnol"],
-  ["german", "allemand"],
-  ["chinese", "chinois"],
+  ["spanish", "espagnol", "espagnole"],
+  ["german", "allemand", "allemande"],
+  ["italian", "italien", "italienne"],
+  ["portuguese", "portugais", "portugaise"],
+  ["chinese", "chinois", "chinoise"],
+  ["mandarin"],
+  ["japanese", "japonais", "japonaise"],
+  ["korean", "coreen", "coreenne"],
+  ["russian", "russe"],
+  ["arabic", "arabe"],
+  ["dutch", "neerlandais", "neerlandaise"],
+  ["hindi"],
+  ["turkish", "turc", "turque"],
+  ["swahili"],
+  ["france"],
+  ["madagascar"],
+  ["germany", "allemagne"],
+  ["italy", "italie"],
+  ["spain", "espagne"],
+  ["china", "chine"],
+  ["japan", "japon"],
+  ["mauritius", "maurice"],
+  ["morocco", "maroc"],
+  ["switzerland", "suisse"],
+  ["belgium", "belgique"],
 ];
 
 /** "Still going on": the usual end of a period, which the sentence rarely spells out. */
@@ -125,6 +147,8 @@ export function findUnsupportedFacts(
   const everything = knownFrom([sentence, ...strings(resumes)]);
 
   const problems = operations.flatMap((operation) => {
+    // A removal states nothing.
+    if (operation.type === "remove") return [];
     // An entry only takes facts from the sentence and from itself: a technology used in
     // one job must not slip into another.
     const target =

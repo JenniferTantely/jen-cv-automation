@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// What the model is allowed to answer. Contact details, name and links are not editable,
-// and nothing can delete an entry.
+// What the model is allowed to answer. Contact details, name and links are not editable, and
+// an entry is only removed when the person asks for it.
 
 const line = z
   .string()
@@ -58,6 +58,11 @@ const operation = z.union([
   update("projects", project),
   update("education", entry.omit({ note: true })),
   update("training", entry.omit({ note: true })),
+  z.strictObject({
+    type: z.literal("remove"),
+    section: z.enum(["experience", "projects", "education", "training"]),
+    index,
+  }),
   z.strictObject({
     type: z.literal("skill"),
     index,
