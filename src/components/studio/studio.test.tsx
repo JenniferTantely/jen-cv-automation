@@ -1,98 +1,203 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ProposeResult } from "@/app/(studio)/studio/actions";
-import { loadSample } from "@/lib/resume/load";
-import { Studio } from "./studio";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChatMessage, View } from "@/lib/studio/conversation";
+import { Studio, type StudioActions } from "./studio";
 
-const resumes = { fr: loadSample("fr").resume, en: loadSample("en").resume };
 const change = {
   kind: "set" as const,
   path: ["summary"],
   before: "Ancien résumé",
   after: "Nouveau résumé",
 };
-const proposal: ProposeResult = {
-  status: "proposal",
-  id: "proposal-1",
+const proposal: ChatMessage = {
+  from: "assistant",
+  kind: "proposal",
   changes: { fr: [change], en: [change] },
-  resumes,
   corrections: [],
 };
 
-afterEach(cleanup);
+const view = (messages: ChatMessage[], extra: Partial<View> = {}): View => ({
+  id: "chat-1",
+  title: "Plus court.",
+  messages,
+  revision: 1,
+  pending: true,
+  canUndo: true,
+  ...extra,
+});
+const drafted = view([{ from: "owner", text: "Plus court." }, proposal]);
 
-function write(sentence: string) {
-  fireEvent.change(screen.getByLabelText("Votre phrase"), { target: { value: sentence } });
-  fireEvent.click(screen.getByRole("button", { name: "Proposer" }));
+function actions(overrides: Partial<StudioActions> = {}) {
+  return {
+    send: vi.fn(async () => drafted),
+    apply: vi.fn(async () =>
+      view([...drafted.messages, { from: "assistant", kind: "applied" }], {
+        pending: false,
+        canUndo: false,
+      }),
+    ),
+    undo: vi.fn(async () => drafted),
+    open: vi.fn(async () => drafted),
+    list: vi.fn(async () => [{ id: "chat-1", title: "Ancienne demande", updatedAt: "2026-12-04" }]),
+    ...overrides,
+  };
+}
+
+const fetched = vi.fn(async () => new Response("%PDF", { headers: { "x-pages": "1" } }));
+const asked = (address: string) =>
+  waitFor(() => expect(fetched).toHaveBeenLastCalledWith(address, expect.anything()));
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetched);
+  URL.createObjectURL = () => "blob:preview";
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  fetched.mockClear();
+});
+
+function say(message: string) {
+  fireEvent.change(screen.getByLabelText("Votre message"), { target: { value: message } });
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
 }
 
 describe("Studio", () => {
-  it("shows the change, then applies it only on demand", async () => {
-    const apply = vi.fn(async () => "applied" as const);
-    render(<Studio propose={async () => proposal} apply={apply} />);
-    write("Plus court.");
-
-    expect(await screen.findByText("Nouveau résumé")).toBeInTheDocument();
-    expect(screen.getByText("Ancien résumé")).toBeInTheDocument();
-    expect(apply).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
-    expect(await screen.findByText(/mis à jour/)).toBeInTheDocument();
-    expect(apply).toHaveBeenCalledWith("proposal-1");
+  it("prints nothing before there is a proposal", () => {
+    render(<Studio actions={actions()} />);
+    expect(screen.getByText("Votre CV apparaîtra ici")).toBeInTheDocument();
+    expect(fetched).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Appliquer au CV" })).toBeNull();
   });
 
-  it("sends the answer to a question without the words of the question", async () => {
-    const propose = vi
-      .fn<(sentence: string) => Promise<ProposeResult>>()
-      .mockResolvedValueOnce({ status: "question", question: "En quel mois ?", corrections: [] })
-      .mockResolvedValue(proposal);
-    render(<Studio propose={propose} apply={async () => "applied"} />);
-    write("J'ai fini.");
+  it("answers a question under it, and prints only once nothing is left to answer", async () => {
+    const question = view(
+      [
+        { from: "owner", text: "J'ai fini." },
+        { from: "assistant", kind: "question", text: "Quand ?", corrections: [] },
+      ],
+      { pending: false, canUndo: false },
+    );
+    const send = vi.fn(async () => drafted).mockResolvedValueOnce(question);
+    render(<Studio actions={actions({ send })} />);
+    say("J'ai fini.");
 
-    fireEvent.change(await screen.findByLabelText("En quel mois ?"), {
-      target: { value: "En août." },
-    });
+    const answer = await screen.findByLabelText("Votre réponse : Quand ?");
+    expect(screen.queryByLabelText("Votre message")).toBeNull();
+    expect(screen.getByText("Encore une précision")).toBeInTheDocument();
+    expect(fetched).not.toHaveBeenCalled();
+
+    fireEvent.change(answer, { target: { value: "En août." } });
     fireEvent.click(screen.getByRole("button", { name: "Répondre" }));
 
-    await waitFor(() => expect(propose).toHaveBeenLastCalledWith("J'ai fini.\nEn août."));
+    await asked("/studio/pdf/chat-1/fr?v=1&marks=1");
+    expect(send).toHaveBeenLastCalledWith("chat-1", "En août.");
+    expect(screen.getByLabelText("Votre message")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Votre réponse : Quand ?")).toBeNull();
   });
 
-  it("opens the wings only when a proposal is ready", async () => {
+  it("keeps the thread, adjusts the same draft and applies it only on demand", async () => {
+    const studio = actions();
+    render(<Studio actions={studio} />);
+    say("Plus court.");
+    expect(await screen.findByText("Nouveau résumé")).toBeInTheDocument();
+    expect(studio.send).toHaveBeenLastCalledWith(null, "Plus court.");
+    expect(screen.getByLabelText("Votre message")).toHaveValue("");
+
+    say("Enlève la formation.");
+    await waitFor(() =>
+      expect(studio.send).toHaveBeenLastCalledWith("chat-1", "Enlève la formation."),
+    );
+    expect(studio.apply).not.toHaveBeenCalled();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Appliquer au CV" }));
+    expect(await screen.findByText(/fichiers YAML/)).toBeInTheDocument();
+    expect(screen.getByText("CV mis à jour")).toBeInTheDocument();
+    expect(screen.queryByTitle("Aperçu")).toBeNull();
+  });
+
+  it("sends with Enter, and keeps a new line for Shift and Enter", async () => {
+    const studio = actions();
+    render(<Studio actions={studio} />);
+    const box = screen.getByLabelText("Votre message");
+    fireEvent.change(box, { target: { value: "Plus court." } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(studio.send).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(studio.send).toHaveBeenCalledOnce());
+  });
+
+  it("switches the PDF between before, after and highlights", async () => {
+    render(<Studio actions={actions()} />);
+    say("Plus court.");
+    await asked("/studio/pdf/chat-1/fr?v=1&marks=1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Avant" }));
+    await asked("/studio/pdf/chat-1/fr?v=1&before=1&marks=1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Surligner les changements" }));
+    await asked("/studio/pdf/chat-1/fr?v=1&before=1");
+  });
+
+  it("offers to shorten a resume that takes two pages", async () => {
+    fetched.mockImplementationOnce(
+      async () => new Response("%PDF", { headers: { "x-pages": "2" } }),
+    );
+    render(<Studio actions={actions()} />);
+    say("Plus court.");
+    fireEvent.click(await screen.findByRole("button", { name: "Demander de raccourcir" }));
+    expect(screen.getByLabelText("Votre message")).toHaveValue("Pour tenir sur une page, enlève ");
+  });
+
+  it("opens a past conversation", async () => {
+    const studio = actions();
+    render(<Studio actions={studio} />);
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Ancienne demande/ }));
+    expect(await screen.findByText("Nouveau résumé")).toBeInTheDocument();
+    expect(studio.open).toHaveBeenCalledWith("chat-1");
+  });
+
+  it("flies the butterfly only while the model thinks", async () => {
+    let answer = (_: View) => {};
     const { container } = render(
-      <Studio propose={async () => proposal} apply={async () => "applied"} />,
+      <Studio actions={actions({ send: () => new Promise((resolve) => (answer = resolve)) })} />,
     );
-    const wings = () => container.querySelector("[data-wings]")?.getAttribute("data-wings");
-    expect(wings()).toBe("folded");
+    const flying = () => container.querySelector(".butterfly-wings");
+    expect(flying()).toBeNull();
 
-    write("Plus court.");
-    await waitFor(() => expect(wings()).toBe("open"));
-    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    expect(wings()).toBe("folded");
+    say("Plus court.");
+    await waitFor(() => expect(flying()).not.toBeNull());
+    answer(drafted);
+    await waitFor(() => expect(flying()).toBeNull());
   });
 
-  it("lists the mistakes of the sentence and fixes it on demand", async () => {
+  it("offers the corrected sentence, and explains a refusal in French", async () => {
     const corrections = [{ from: "fini", to: "terminé" }];
-    render(
-      <Studio
-        propose={async () => ({ status: "question", question: "Quand ?", corrections })}
-        apply={async () => "applied"}
-      />,
+    const reply = view(
+      [
+        { from: "owner", text: "J'ai fini." },
+        { ...proposal, corrections },
+        {
+          from: "assistant",
+          kind: "rejected",
+          problems: ["Not in your sentence or resume, languages (en): Italian"],
+        },
+      ],
+      { pending: false, canUndo: false },
     );
-    write("J'ai fini.");
+    render(<Studio actions={actions({ send: async () => reply })} />);
+    say("J'ai fini.");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Corriger ma phrase" }));
-    expect(screen.getByLabelText("Votre phrase")).toHaveValue("J'ai terminé.");
-    expect(screen.queryByRole("button", { name: "Corriger ma phrase" })).toBeNull();
+    expect(await screen.findByText(/champ languages \(anglais\) : Italian/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reprendre la phrase corrigée" }));
+    expect(screen.getByLabelText("Votre message")).toHaveValue("J'ai terminé.");
   });
 
-  it("reports a failure instead of a proposal", async () => {
-    render(
-      <Studio
-        propose={async () => ({ status: "error", message: "Quota atteint" })}
-        apply={async () => "applied"}
-      />,
-    );
-    write("Plus court.");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Quota atteint");
+  it("gives the message back when the request fails", async () => {
+    render(<Studio actions={actions({ send: async () => Promise.reject(new Error("down")) })} />);
+    say("Plus court.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("La demande a échoué.");
+    expect(screen.getByLabelText("Votre message")).toHaveValue("Plus court.");
   });
 });

@@ -1,16 +1,11 @@
 "use server";
 
-import { join } from "node:path";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createAi } from "@/lib/metamorphosis/ai";
 import { isLoopbackHost, studioEnabled } from "@/lib/studio/access";
-import { type Applied, createSession, type Pending, type Proposal } from "@/lib/studio/session";
-
-// Kept on the global object so that a hot reload does not lose the pending proposals.
-const store = globalThis as typeof globalThis & { studioPending?: Pending };
-store.studioPending ??= new Map();
-const session = createSession(join(process.cwd(), "content"), store.studioPending);
+import type { Summary, View } from "@/lib/studio/conversation";
+import { studio } from "@/lib/studio/server";
 
 async function assertAllowed() {
   if (!studioEnabled(process.env) || !isLoopbackHost((await headers()).get("host"))) {
@@ -18,20 +13,32 @@ async function assertAllowed() {
   }
 }
 
-const sentenceSchema = z.string().trim().min(1).max(2000);
+const idSchema = z.uuid();
+const textSchema = z.string().trim().min(1).max(1500);
 
-export type ProposeResult = Proposal | { status: "error"; message: string };
-
-export async function proposeAction(sentence: string): Promise<ProposeResult> {
+export async function sendAction(id: string | null, text: string): Promise<View> {
   await assertAllowed();
-  try {
-    return await session.propose(sentenceSchema.parse(sentence), createAi(process.env));
-  } catch (error) {
-    return { status: "error", message: error instanceof Error ? error.message : "Unknown error" };
-  }
+  return studio.send(id === null ? null : idSchema.parse(id), textSchema.parse(text), () =>
+    createAi(process.env),
+  );
 }
 
-export async function applyAction(id: string): Promise<Applied> {
+export async function applyAction(id: string): Promise<View> {
   await assertAllowed();
-  return session.apply(z.uuid().parse(id));
+  return studio.apply(idSchema.parse(id));
+}
+
+export async function undoAction(id: string): Promise<View> {
+  await assertAllowed();
+  return studio.undo(idSchema.parse(id));
+}
+
+export async function openAction(id: string): Promise<View | null> {
+  await assertAllowed();
+  return studio.open(idSchema.parse(id));
+}
+
+export async function listAction(): Promise<Summary[]> {
+  await assertAllowed();
+  return studio.list();
 }

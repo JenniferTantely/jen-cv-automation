@@ -1,280 +1,320 @@
 "use client";
 
-import { type FormEvent, useState, useTransition } from "react";
-import type { ProposeResult } from "@/app/(studio)/studio/actions";
+import Image from "next/image";
+import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { Butterfly } from "@/components/showcase/butterfly";
-import type { Change, Value } from "@/lib/metamorphosis/changes";
-import { applyCorrections, quotes } from "@/lib/metamorphosis/corrections";
 import type { ResumeLang } from "@/lib/resume/schema";
-import type { Applied } from "@/lib/studio/session";
-import { type StudioDictionary, studioDictionary } from "./dictionary";
-import { Preview } from "./preview";
+import type { Summary, View } from "@/lib/studio/conversation";
+import type { Side } from "@/lib/studio/diff";
+import { studioDictionary } from "./dictionary";
+import { Message } from "./message";
+import { Placeholder } from "./placeholder";
+import { Preview, type PrintedCache } from "./preview";
+import { primary, secondary, toggle } from "./styles";
 
-const primary =
-  "rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-40";
-const secondary =
-  "rounded-full border border-divider px-6 py-2.5 transition-colors hover:border-accent disabled:opacity-40";
-const field =
-  "w-full rounded-2xl border border-divider bg-secondary p-4 placeholder:text-muted focus:border-accent";
-const card = "rounded-2xl border border-divider bg-secondary/70 p-5";
-
-function lines(value: Value): string[] {
-  if (typeof value === "string") return [value];
-  if (Array.isArray(value)) return value.map((item) => `• ${item}`);
-  return Object.entries(value).map(([key, item]) => `${key}: ${[item].flat().join(" • ")}`);
+export interface StudioActions {
+  send: (id: string | null, text: string) => Promise<View>;
+  apply: (id: string) => Promise<View>;
+  undo: (id: string) => Promise<View>;
+  open: (id: string) => Promise<View | null>;
+  list: () => Promise<Summary[]>;
 }
 
-function Side({ label, value, tone }: { label: string; value: Value; tone: string }) {
-  return (
-    <div className={`rounded-xl border p-3 text-sm ${tone}`}>
-      <p className="mb-1 font-mono text-xs tracking-widest text-muted uppercase">{label}</p>
-      {lines(value).map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-    </div>
-  );
-}
-
-function ChangeCard({ change, t }: { change: Change; t: StudioDictionary }) {
-  return (
-    <li className={card}>
-      <p className="mb-3 font-mono text-xs text-accent">
-        {change.path.join(".")}
-        {change.kind === "add" ? ` · ${t.added}` : ""}
-      </p>
-      <div className="grid gap-3">
-        {change.kind === "set" ? (
-          <Side label={t.before} value={change.before} tone="border-divider text-muted" />
-        ) : null}
-        <Side label={t.after} value={change.after} tone="border-accent/60" />
-      </div>
-    </li>
-  );
-}
-
-export function Studio({
-  propose,
-  apply,
-}: {
-  propose: (sentence: string) => Promise<ProposeResult>;
-  apply: (id: string) => Promise<Applied>;
-}) {
+/** The conversation on one side, the resume it is shaping on the other. */
+export function Studio({ actions }: { actions: StudioActions }) {
   const [locale, setLocale] = useState<ResumeLang>("fr");
-  const [shown, setShown] = useState<ResumeLang>("fr");
-  const [sentence, setSentence] = useState("");
-  const [replies, setReplies] = useState<string[]>([]);
-  const [reply, setReply] = useState("");
-  const [result, setResult] = useState<ProposeResult | null>(null);
-  const [applied, setApplied] = useState<Applied | "error" | null>(null);
+  const [chat, setChat] = useState<View | null>(null);
+  const [past, setPast] = useState<Summary[] | null>(null);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, startTransition] = useTransition();
+  const [lang, setLang] = useState<ResumeLang>("fr");
+  const [side, setSide] = useState<Side>("after");
+  const [marked, setMarked] = useState(true);
+  const [printed] = useState<PrintedCache>(() => new Map());
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const t = studioDictionary[locale];
 
-  const wings = busy ? "stirring" : result?.status === "proposal" ? "open" : "folded";
+  const count = chat?.messages.length ?? 0;
+  useEffect(() => {
+    if (count || sending) end.current?.scrollIntoView?.({ block: "end" });
+  }, [count, sending]);
 
-  function ask(extra: string[]) {
-    setApplied(null);
+  function run(action: () => Promise<View | null>, onFail?: () => void) {
+    setFailed(false);
     startTransition(async () => {
-      // Only what the person typed is sent as a fact, never the words of a question.
-      const next = await propose([sentence, ...extra].join("\n")).catch(
-        (): ProposeResult => ({ status: "error", message: t.failed }),
-      );
-      startTransition(() => setResult(next));
-    });
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    setReplies([]);
-    setReply("");
-    ask([]);
-  }
-
-  function answer(event: FormEvent) {
-    event.preventDefault();
-    const all = [...replies, reply.trim()];
-    setReplies(all);
-    setReply("");
-    ask(all);
-  }
-
-  function confirm(id: string) {
-    startTransition(async () => {
-      const outcome = await apply(id).catch(() => "error" as const);
+      const next = await action().catch(() => null);
       startTransition(() => {
-        setApplied(outcome);
-        setResult(null);
-        if (outcome === "applied") setSentence("");
+        setSending(null);
+        if (next) setChat(next);
+        else {
+          setFailed(true);
+          onFail?.();
+        }
       });
     });
   }
 
-  // Only the mistakes still in the text area: an answer to a question is not shown there.
-  const mistakes =
-    result?.status === "question" || result?.status === "proposal"
-      ? result.corrections.filter(({ from }) => quotes(sentence, from))
-      : [];
-
-  function reset() {
-    setResult(null);
-    setApplied(null);
-    setReplies([]);
+  function say(message: string, onFail?: () => void) {
+    if (busy) return;
+    setSending(message);
+    setSide("after");
+    run(() => actions.send(chat?.id ?? null, message), onFail);
   }
 
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    const message = text.trim();
+    if (!message || busy) return;
+    setText("");
+    say(message, () => setText(message));
+  }
+
+  function write(value: string) {
+    setText(value);
+    composer.current?.focus();
+  }
+
+  function showHistory() {
+    if (past) return setPast(null);
+    actions.list().then(setPast, () => setFailed(true));
+  }
+
+  function start() {
+    setChat(null);
+    setPast(null);
+    setText("");
+    setFailed(false);
+    setSide("after");
+  }
+
+  const messages = chat?.messages ?? [];
+  const said = (position: number) => {
+    const before = messages.slice(0, position).findLast((message) => message.from === "owner");
+    return before?.from === "owner" ? before.text : "";
+  };
+  const pending = chat?.pending ?? false;
+  const latest = messages.at(-1);
+  // While a question waits, it holds the only place to write.
+  const asked = latest?.from === "assistant" && latest.kind === "question";
+  // The PDF is only printed once there is a proposal and nothing left to answer.
+  const ready = chat !== null && pending && !asked && !sending;
+  const [title, hint] = sending
+    ? [t.workingTitle, t.workingHint]
+    : asked
+      ? [t.questionTitle, t.questionHint]
+      : latest?.from === "assistant" && latest.kind === "applied"
+        ? [t.doneTitle, t.doneHint]
+        : [t.emptyTitle, t.emptyHint];
+
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
-      <header className="flex flex-wrap items-center gap-6">
-        <div className="studio-butterfly" data-wings={wings}>
-          <Butterfly className="h-24 w-28" />
-        </div>
-        <div className="flex-1">
-          <h1 className="text-4xl font-light tracking-tight">{t.title}</h1>
-          <p className="text-muted">{t.intro}</p>
-        </div>
-        <button
-          type="button"
-          className={`${secondary} font-mono text-xs uppercase`}
-          onClick={() => setLocale(locale === "fr" ? "en" : "fr")}
-        >
-          {locale === "fr" ? "en" : "fr"}
-        </button>
-      </header>
-
-      <form onSubmit={submit} className="mt-8 grid gap-3">
-        <label htmlFor="sentence" className="font-mono text-xs tracking-widest uppercase">
-          {t.label}
-        </label>
-        <textarea
-          id="sentence"
-          rows={3}
-          maxLength={1500}
-          className={field}
-          placeholder={t.placeholder}
-          value={sentence}
-          onChange={(event) => {
-            setSentence(event.target.value);
-            reset();
-          }}
-        />
-        <div>
-          <button type="submit" className={primary} disabled={busy || !sentence.trim()}>
-            {t.propose}
+    <main className="grid min-h-dvh lg:h-dvh lg:grid-cols-[minmax(22rem,2fr)_3fr]">
+      <section className="flex min-h-0 flex-col border-divider lg:border-r">
+        <header className="flex flex-wrap items-center gap-3 border-b border-divider p-4">
+          <Image src="/icon.svg" alt="" width={40} height={40} unoptimized priority />
+          <h1 className="flex-1 text-xl font-light tracking-tight">{t.title}</h1>
+          <button type="button" className={secondary} disabled={busy} onClick={start}>
+            {t.newChat}
           </button>
-        </div>
-      </form>
+          <button
+            type="button"
+            className={secondary}
+            aria-expanded={past !== null}
+            onClick={showHistory}
+          >
+            {t.history}
+          </button>
+          <button
+            type="button"
+            className={toggle}
+            onClick={() => setLocale(locale === "fr" ? "en" : "fr")}
+          >
+            {locale === "fr" ? "en" : "fr"}
+          </button>
+        </header>
 
-      <div aria-live="polite" className="mt-8">
-        {busy ? <p className="text-accent">{t.thinking}</p> : null}
-
-        {applied ? <p className={card}>{applied === "error" ? t.failed : t[applied]}</p> : null}
-
-        {!busy && mistakes.length > 0 ? (
-          <div className={`${card} mb-4`}>
-            <p>{t.mistakes}</p>
-            <ul className="mt-2 text-sm">
-              {mistakes.map(({ from, to }) => (
-                <li key={`${from}-${to}`}>
-                  <del className="text-muted">{from}</del>{" "}
-                  <ins className="text-accent no-underline">{to}</ins>
+        {past ? (
+          <nav aria-label={t.history} className="max-h-64 overflow-y-auto border-b border-divider">
+            {past.length === 0 ? <p className="p-4 text-sm text-muted">{t.noHistory}</p> : null}
+            <ul>
+              {past.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-current={item.id === chat?.id}
+                    className="flex w-full justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-secondary aria-[current=true]:bg-tertiary"
+                    onClick={() => {
+                      setPast(null);
+                      setSide("after");
+                      run(() => actions.open(item.id));
+                    }}
+                  >
+                    <span className="truncate">{item.title}</span>
+                    <time className="shrink-0 font-mono text-xs text-muted">
+                      {item.updatedAt.slice(0, 10)}
+                    </time>
+                  </button>
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              className={`${secondary} mt-3`}
-              onClick={() => setSentence(applyCorrections(sentence, mistakes))}
-            >
-              {t.correct}
-            </button>
-          </div>
+          </nav>
         ) : null}
 
-        {!busy && result?.status === "question" ? (
-          <form onSubmit={answer} className={`${card} grid gap-3`}>
-            <label htmlFor="reply" className="text-lg">
-              {result.question}
-            </label>
-            <input
-              id="reply"
-              className={field}
-              aria-describedby="reply-hint"
-              value={reply}
-              onChange={(event) => setReply(event.target.value)}
-            />
-            <p id="reply-hint" className="text-xs text-muted">
-              {t.answer}
-            </p>
-            <div>
-              <button type="submit" className={primary} disabled={!reply.trim()}>
-                {t.send}
-              </button>
+        <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto p-4">
+          {messages.length === 0 && !sending ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <Image src="/icon.svg" alt="" width={72} height={72} unoptimized />
+              <p className="max-w-sm">{t.intro}</p>
+              <p className="max-w-sm text-sm text-muted">{t.example}</p>
             </div>
+          ) : null}
+          <ol className="flex flex-col gap-3">
+            {messages.map((message, position) => (
+              <Message
+                // A conversation only grows: the position names a message for good.
+                // biome-ignore lint/suspicious/noArrayIndexKey: see above
+                key={`${chat?.id}-${position}`}
+                message={message}
+                said={said(position)}
+                locale={locale}
+                onCorrect={asked ? undefined : write}
+                onReply={asked && position === messages.length - 1 ? say : undefined}
+                replying={sending !== null}
+                t={t}
+              />
+            ))}
+            {sending ? (
+              <>
+                <Message message={{ from: "owner", text: sending }} said="" locale={locale} t={t} />
+                <li className="flex items-center gap-3 self-start py-2">
+                  {/* The butterfly only flies while the model thinks. */}
+                  <Butterfly className="h-14 w-16" />
+                  <p className="text-sm text-accent">{t.thinking}</p>
+                </li>
+              </>
+            ) : null}
+          </ol>
+          {failed ? (
+            <p role="alert" className="mt-3 text-sm text-red-300">
+              {t.failed}
+            </p>
+          ) : null}
+          <div ref={end} />
+        </div>
+
+        {asked ? null : (
+          <form onSubmit={submit} className="flex items-end gap-2 border-t border-divider p-4">
+            <label htmlFor="message" className="sr-only">
+              {t.label}
+            </label>
+            <textarea
+              id="message"
+              ref={composer}
+              rows={2}
+              maxLength={1500}
+              placeholder={t.placeholder}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing)
+                  return;
+                event.preventDefault();
+                submit();
+              }}
+              className="flex-1 resize-none rounded-2xl border border-divider bg-secondary p-3 placeholder:text-muted focus:border-accent"
+            />
+            <button type="submit" className={primary} disabled={busy || !text.trim()}>
+              {t.send}
+            </button>
           </form>
-        ) : null}
+        )}
+      </section>
 
-        {!busy && result?.status === "rejected" ? (
-          <div className={card}>
-            <p>{t.rejected}</p>
-            <p className="mt-1 text-sm">{t.hint}</p>
-            <ul className="mt-2 list-disc pl-5 text-sm text-muted">
-              {result.problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {!busy && result?.status === "error" ? (
-          <p role="alert" className={card}>
-            {result.message}
-          </p>
-        ) : null}
-
-        {result?.status === "proposal" ? (
-          <section className="grid gap-8">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                className={primary}
-                disabled={busy}
-                onClick={() => confirm(result.id)}
-              >
-                {t.apply}
-              </button>
-              <button type="button" className={secondary} disabled={busy} onClick={reset}>
-                {t.cancel}
-              </button>
-              <fieldset className="ml-auto flex gap-2">
-                <legend className="sr-only">{t.preview}</legend>
-                {(["fr", "en"] as const).map((lang) => (
+      <section aria-label={t.preview} className="flex min-h-[80dvh] flex-col gap-3 p-4 lg:min-h-0">
+        {ready ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <fieldset className="flex gap-1">
+                <legend className="sr-only">CV</legend>
+                {(["fr", "en"] as const).map((value) => (
                   <button
-                    key={lang}
+                    key={value}
                     type="button"
-                    aria-pressed={shown === lang}
-                    className={`${secondary} font-mono text-xs uppercase aria-pressed:border-accent aria-pressed:bg-tertiary`}
-                    onClick={() => setShown(lang)}
+                    aria-pressed={lang === value}
+                    className={toggle}
+                    onClick={() => setLang(value)}
                   >
-                    {lang}
+                    {value}
                   </button>
                 ))}
               </fieldset>
+              <fieldset className="flex gap-1">
+                <legend className="sr-only">
+                  {t.before} / {t.after}
+                </legend>
+                {(["before", "after"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={side === value}
+                    className={toggle}
+                    onClick={() => setSide(value)}
+                  >
+                    {t[value]}
+                  </button>
+                ))}
+              </fieldset>
+              <button
+                type="button"
+                aria-pressed={marked}
+                className={toggle}
+                onClick={() => setMarked(!marked)}
+              >
+                {t.highlighted}
+              </button>
+              <p className="ml-auto font-mono text-xs text-muted">{t.draft}</p>
             </div>
-            <div className="grid items-start gap-8 lg:grid-cols-[1fr_auto]">
-              <div>
-                <h2 className="mb-3 text-xl font-light">{t.changes}</h2>
-                <ul className="grid gap-4">
-                  {result.changes[shown].map((change) => (
-                    <ChangeCard key={change.path.join(".")} change={change} t={t} />
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h2 className="mb-3 text-xl font-light">{t.preview}</h2>
-                <Preview key={`${result.id}-${shown}`} resume={result.resumes[shown]} t={t} />
-              </div>
-            </div>
-          </section>
+
+            <Preview
+              key={`${chat.id}-${chat.revision}-${lang}-${side}-${marked}`}
+              id={chat.id}
+              revision={chat.revision}
+              lang={lang}
+              side={side}
+              marks={marked}
+              cache={printed}
+              onShorten={() => write(t.shortenDraft)}
+              t={t}
+            />
+          </>
+        ) : (
+          <Placeholder title={title} hint={hint} waiting={sending !== null} />
+        )}
+
+        {chat && !asked && !sending && (pending || chat.canUndo) ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className={secondary}
+              disabled={busy || !chat.canUndo}
+              onClick={() => run(() => actions.undo(chat.id))}
+            >
+              {t.undo}
+            </button>
+            <button
+              type="button"
+              className={primary}
+              disabled={busy || !pending}
+              onClick={() => run(() => actions.apply(chat.id))}
+            >
+              {t.apply}
+            </button>
+          </div>
         ) : null}
-      </div>
+      </section>
     </main>
   );
 }
