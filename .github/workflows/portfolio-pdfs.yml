@@ -1,8 +1,8 @@
 name: Portfolio PDFs
 
-# When the resume changes on main, build the PDFs with the phone number and open a pull
-# request in the portfolio set in cv.config.ts. Nothing is merged automatically: the
-# portfolio PR is reviewed. Without a portfolio, or in a fork without the secrets, the
+# When the resume changes on main, build the PDFs with the phone number and propose them to
+# the portfolio set in cv.config.ts: one pull request, on one branch, only when the PDFs
+# really change. Nothing is merged automatically: the portfolio PR is reviewed. Without a portfolio, or in a fork without the secrets, the
 # workflow does nothing.
 #
 # Secrets (Settings > Secrets and variables > Actions):
@@ -20,6 +20,8 @@ on:
       - src/components/resume/**
       - src/lib/resume/**
       - scripts/build-pdf.ts
+      - scripts/publish-portfolio.ts
+      - src/lib/portfolio/**
   workflow_dispatch:
 
 concurrency:
@@ -82,33 +84,11 @@ jobs:
           ref: ${{ steps.settings.outputs.branch }}
           token: ${{ secrets.PORTFOLIO_TOKEN }}
           path: portfolio
+          fetch-depth: 0
 
-      - name: Open the pull request
+      - name: Propose the PDFs
         if: steps.ready.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.PORTFOLIO_TOKEN }}
-          PORTFOLIO_REPO: ${{ steps.settings.outputs.repository }}
-          BASE: ${{ steps.settings.outputs.branch }}
-          FOLDER: ${{ steps.settings.outputs.folder }}
-          FILES: ${{ steps.settings.outputs.files }}
-          BRANCH: chore/resume-pdfs-${{ github.run_number }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-        run: |
-          mkdir -p "portfolio/$FOLDER"
-          for file in $FILES; do cp "out/$file" "portfolio/$FOLDER/"; done
-          cd portfolio
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$BRANCH"
-          git add "$FOLDER"
-          if git diff --cached --quiet; then
-            echo "::notice::The PDFs did not change"
-            exit 0
-          fi
-          git commit -m "chore(cv): update the resume pdfs"
-          git push origin "$BRANCH"
-          gh pr create --repo "$PORTFOLIO_REPO" --base "$BASE" --head "$BRANCH" \
-            --title "chore(cv): update the resume pdfs" \
-            --body "Resume PDFs regenerated from the source repository: $SOURCE
-
-          Check both languages before merging."
+        run: bun run scripts/publish-portfolio.ts
