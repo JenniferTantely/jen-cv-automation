@@ -206,6 +206,13 @@ describe("propose", () => {
     expect(ai).toHaveBeenCalledTimes(2);
   });
 
+  it("names the boxes in words, whatever the model calls them", async () => {
+    const ai = answering({ question: "Quoi ?", fields: [{ label: "org" }, { label: "Lieu" }] });
+    await expect(propose("Une formation.", sources, ai, { language: "fr" })).resolves.toMatchObject(
+      { fields: [{ label: "Organisme" }, { label: "Lieu" }] },
+    );
+  });
+
   it("passes the question of the model on", async () => {
     const ai = answering({ question: "En quel mois ?" });
     await expect(propose("J'ai fini.", sources, ai)).resolves.toEqual({

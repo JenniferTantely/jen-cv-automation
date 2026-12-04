@@ -48,6 +48,12 @@ function badTitles(operations: Operation[]) {
   });
 }
 
+// Models like to name a box after the property it fills.
+const boxNames: Record<ResumeLang, Record<string, string>> = {
+  fr: { title: "Titre", org: "Organisme", period: "Période", tag: "Type", stack: "Technologies" },
+  en: { title: "Title", org: "Organisation", period: "Period", tag: "Kind", stack: "Stack" },
+};
+
 export type Outcome =
   | { status: "question"; question: string; fields: Field[]; corrections: Correction[] }
   | {
@@ -68,6 +74,7 @@ function evaluate(
   facts: string,
   sources: Sources,
   now: Date,
+  language?: ResumeLang,
 ): Outcome {
   const reject = (...problems: string[]): Outcome => ({ status: "rejected", problems });
 
@@ -82,9 +89,10 @@ function evaluate(
   const corrections = usableCorrections(parsed.data.corrections ?? [], sentence);
   if ("question" in parsed.data) {
     // A box already filled would be sent back as the owner's own words: only theirs may be.
-    const fields = (parsed.data.fields ?? []).map(({ value, ...field }) =>
-      value && isSaid(value, facts) ? { ...field, value } : field,
-    );
+    const fields = (parsed.data.fields ?? []).map(({ value, label, ...rest }) => {
+      const field = { ...rest, label: boxNames[language ?? "en"][label.toLowerCase()] ?? label };
+      return value && isSaid(value, facts) ? { ...field, value } : field;
+    });
     return { status: "question", question: parsed.data.question, fields, corrections };
   }
 
@@ -172,7 +180,7 @@ export async function propose(
         throw error;
       continue;
     }
-    const outcome = evaluate(answer, sentence, facts, sources, now);
+    const outcome = evaluate(answer, sentence, facts, sources, now, language);
     if (outcome.status !== "rejected") return outcome;
     problems = outcome.problems;
     messages.push(
