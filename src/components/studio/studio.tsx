@@ -6,7 +6,10 @@ import { Butterfly } from "@/components/showcase/butterfly";
 import type { ResumeLang } from "@/lib/resume/schema";
 import type { Answer, Summary, View } from "@/lib/studio/conversation";
 import type { Side } from "@/lib/studio/diff";
+import type { Editable } from "@/lib/studio/editable";
 import { studioDictionary } from "./dictionary";
+import { Editor } from "./editor";
+import { History } from "./history";
 import { Message } from "./message";
 import { Placeholder } from "./placeholder";
 import { Preview, type PrintedCache } from "./preview";
@@ -22,8 +25,10 @@ export interface StudioActions {
   apply: (id: string) => Promise<View>;
   undo: (id: string) => Promise<View>;
   drop: (id: string) => Promise<View>;
+  edit: (id: string, edits: Editable[]) => Promise<View | { problem: string }>;
   open: (id: string) => Promise<View | null>;
   list: () => Promise<Summary[]>;
+  remove: (id: string) => Promise<void>;
 }
 
 /** The conversation on one side, the resume it is shaping on the other. */
@@ -38,6 +43,9 @@ export function Studio({ actions }: { actions: StudioActions }) {
   const [lang, setLang] = useState<ResumeLang>("fr");
   const [side, setSide] = useState<Side>("after");
   const [marked, setMarked] = useState(true);
+  // The conversation whose draft is being rewritten by hand, if any.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [printed] = useState<PrintedCache>(() => new Map());
   const composer = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -66,6 +74,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
   function say(message: string, answers?: Answer[], onFail?: () => void) {
     if (busy) return;
     setSending(message);
+    setEditing(null);
     setSide("after");
     run(
       () => actions.send(chat?.id ?? null, message, locale, ...(answers ? [answers] : [])),
@@ -99,6 +108,35 @@ export function Studio({ actions }: { actions: StudioActions }) {
     setSide("after");
   }
 
+  function remove(id: string) {
+    setFailed(false);
+    actions.remove(id).then(
+      () => {
+        setPast((items) => items?.filter((item) => item.id !== id) ?? null);
+        if (id === chat?.id) {
+          setChat(null);
+          setText("");
+        }
+      },
+      () => setFailed(true),
+    );
+  }
+
+  function saveEdits(id: string, edits: Editable[]) {
+    setProblem(null);
+    startTransition(async () => {
+      const outcome = await actions
+        .edit(id, edits)
+        .catch(() => ({ problem: "The changes cannot be applied" }));
+      startTransition(() => {
+        if ("problem" in outcome) return setProblem(outcome.problem);
+        setChat(outcome);
+        setEditing(null);
+        setSide("after");
+      });
+    });
+  }
+
   const messages = chat?.messages ?? [];
   const said = (position: number) => {
     const before = messages.slice(0, position).findLast((message) => message.from === "owner");
@@ -120,7 +158,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
 
   return (
     <main className="grid min-h-dvh lg:h-dvh lg:grid-cols-[minmax(22rem,2fr)_3fr]">
-      <section className="flex min-h-0 flex-col border-divider lg:border-r">
+      <section className="flex min-h-0 flex-col bg-primary">
         <header className="flex flex-wrap items-center gap-3 border-b border-divider p-4">
           <Image src="/icon.svg" alt="" width={40} height={40} unoptimized priority />
           <h1 className="flex-1 text-xl font-light tracking-tight">{t.title}</h1>
@@ -145,31 +183,18 @@ export function Studio({ actions }: { actions: StudioActions }) {
         </header>
 
         {past ? (
-          <nav aria-label={t.history} className="max-h-64 overflow-y-auto border-b border-divider">
-            {past.length === 0 ? <p className="p-4 text-sm text-muted">{t.noHistory}</p> : null}
-            <ul>
-              {past.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-current={item.id === chat?.id}
-                    className="flex w-full justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-secondary aria-[current=true]:bg-tertiary"
-                    onClick={() => {
-                      setPast(null);
-                      setSide("after");
-                      run(() => actions.open(item.id));
-                    }}
-                  >
-                    <span className="truncate">{item.title}</span>
-                    <time className="shrink-0 font-mono text-xs text-muted">
-                      {item.updatedAt.slice(0, 10)}
-                    </time>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <History
+            items={past}
+            current={chat?.id}
+            busy={busy}
+            onOpen={(id) => {
+              setPast(null);
+              setSide("after");
+              run(() => actions.open(id));
+            }}
+            onRemove={remove}
+            t={t}
+          />
         ) : null}
 
         <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -244,8 +269,23 @@ export function Studio({ actions }: { actions: StudioActions }) {
         )}
       </section>
 
-      <section aria-label={t.preview} className="flex min-h-[80dvh] flex-col gap-3 p-4 lg:min-h-0">
-        {ready ? (
+      {/* A lighter ground than the chat: the two sides are not the same place. */}
+      <section
+        aria-label={t.preview}
+        className="flex min-h-[80dvh] flex-col gap-3 border-accent/40 border-t-2 bg-tertiary p-4 lg:min-h-0 lg:border-t-0 lg:border-l-2"
+      >
+        {ready && editing === chat.id ? (
+          <Editor
+            key={`${chat.id}-${chat.revision}`}
+            items={chat.editable}
+            locale={locale}
+            busy={busy}
+            problem={problem}
+            onSave={(edits) => saveEdits(chat.id, edits)}
+            onCancel={() => setEditing(null)}
+            t={t}
+          />
+        ) : ready ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
               <fieldset className="flex gap-1">
@@ -305,7 +345,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
           <Placeholder title={title} hint={hint} waiting={sending !== null} />
         )}
 
-        {chat && !asked && !sending && (pending || chat.canUndo) ? (
+        {chat && !asked && !sending && editing !== chat.id && (pending || chat.canUndo) ? (
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
@@ -315,6 +355,19 @@ export function Studio({ actions }: { actions: StudioActions }) {
             >
               {t.undo}
             </button>
+            {chat.editable.length > 0 ? (
+              <button
+                type="button"
+                className={secondary}
+                disabled={busy}
+                onClick={() => {
+                  setProblem(null);
+                  setEditing(chat.id);
+                }}
+              >
+                {t.edit}
+              </button>
+            ) : null}
             <button
               type="button"
               className={primary}

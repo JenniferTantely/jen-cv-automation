@@ -100,6 +100,35 @@ describe("studio conversations", () => {
     expect(ai.mock.calls[1]?.[0].at(-1)?.content).not.toContain("IBM.");
   });
 
+  it("deletes a conversation and nothing else", async () => {
+    const ai = answering({ question: "Quand ?" }, { question: "Quoi ?" });
+    const first = await studio().send(null, "Un.", () => ai);
+    const second = await studio().send(null, "Deux.", () => ai);
+    const files = read("resume.fr.yml");
+
+    await studio().remove("../resume.fr");
+    await studio().remove(first.id);
+
+    await expect(studio().list()).resolves.toMatchObject([{ id: second.id }]);
+    expect(read("resume.fr.yml")).toBe(files);
+  });
+
+  it("rewrites the draft by hand, as one more step that can be undone", async () => {
+    const ai = answering(summary("Court.", "Short."));
+    const { id, editable } = await studio().send(null, "Plus court.", () => ai);
+    expect(editable).toEqual([{ path: "summary", fr: "Court.", en: "Short." }]);
+
+    const edited = await studio().edit(id, [{ path: "summary", fr: "Bref.", en: "Brief." }]);
+    expect(edited).toMatchObject({ revision: 2, pending: true });
+    expect((await studio().preview(id, "en"))?.resume.summary).toBe("Brief.");
+    await expect(studio().edit(id, [{ path: "basics.name", fr: "X", en: "X" }])).resolves.toEqual({
+      problem: "This text cannot be edited",
+    });
+
+    await studio().undo(id);
+    expect((await studio().preview(id, "en"))?.resume.summary).toBe("Short.");
+  });
+
   it("refuses to remove what nobody asked to remove", async () => {
     const view = await studio().send(null, "Plus court.", () =>
       answering(dropTraining, dropTraining),

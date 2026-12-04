@@ -23,6 +23,7 @@ const view = (messages: ChatMessage[], extra: Partial<View> = {}): View => ({
   revision: 1,
   pending: true,
   canUndo: true,
+  editable: [{ path: "summary", fr: "Nouveau", en: "New" }],
   ...extra,
 });
 const drafted = view([{ from: "owner", text: "Plus court." }, proposal]);
@@ -38,7 +39,9 @@ function actions(overrides: Partial<StudioActions> = {}) {
     ),
     undo: vi.fn(async () => drafted),
     drop: vi.fn(async () => drafted),
+    edit: vi.fn(async () => view([{ from: "assistant", kind: "edited" }], { revision: 2 })),
     open: vi.fn(async () => drafted),
+    remove: vi.fn(async () => {}),
     list: vi.fn(async () => [{ id: "chat-1", title: "Ancienne demande", updatedAt: "2026-12-04" }]),
     ...overrides,
   };
@@ -208,9 +211,41 @@ describe("Studio", () => {
     const studio = actions();
     render(<Studio actions={studio} />);
     fireEvent.click(screen.getByRole("button", { name: "Historique" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Ancienne demande/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Ancienne demande/ }));
     expect(await screen.findByText("Nouveau résumé")).toBeInTheDocument();
     expect(studio.open).toHaveBeenCalledWith("chat-1");
+  });
+
+  it("deletes a past conversation only after a second click", async () => {
+    const studio = actions();
+    render(<Studio actions={studio} />);
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer : Ancienne demande" }));
+    expect(studio.remove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer pour de bon" }));
+    expect(await screen.findByText("Aucune conversation pour l'instant.")).toBeInTheDocument();
+    expect(studio.remove).toHaveBeenCalledWith("chat-1");
+  });
+
+  it("rewrites the draft by hand, and says why when it is refused", async () => {
+    const edit = vi
+      .fn<StudioActions["edit"]>()
+      .mockResolvedValueOnce({ problem: "French and English would no longer tell the same facts" })
+      .mockResolvedValue(view([{ from: "assistant", kind: "edited" }], { revision: 2 }));
+    render(<Studio actions={actions({ edit })} />);
+    say("Plus court.");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier à la main" }));
+    fireEvent.change(screen.getByLabelText("Profil (fr)"), { target: { value: "Bref" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("ne raconteraient plus");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Brouillon modifié à la main.")).toBeInTheDocument();
+    expect(edit).toHaveBeenLastCalledWith("chat-1", [{ path: "summary", fr: "Bref", en: "New" }]);
+    await asked("/studio/pdf/chat-1/fr?v=2&marks=1");
   });
 
   it("flies the butterfly only while the model thinks", async () => {

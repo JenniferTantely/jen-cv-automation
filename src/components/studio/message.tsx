@@ -161,7 +161,8 @@ export function Message({
       {message.kind === "applied" ||
       message.kind === "undone" ||
       message.kind === "stale" ||
-      message.kind === "dropped" ? (
+      message.kind === "dropped" ||
+      message.kind === "edited" ? (
         <p>{t[message.kind]}</p>
       ) : null}
       {latest && (message.kind === "question" || message.kind === "proposal") ? (

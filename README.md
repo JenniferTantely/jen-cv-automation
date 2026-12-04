@@ -166,10 +166,10 @@ A chat on one side, the resume it is shaping on the other. Say what changed, fil
 missing details in the form under a question (or drop the request), then adjust the same draft: "remove the Wally project" keeps what you
 added before. The PDF is only printed once a proposal is ready, in both languages, before or
 after the draft, with the changes highlighted, in the viewer of your browser so you can zoom.
-Its pages are counted. You can undo the last change, and nothing reaches [`content/`](content)
+Its pages are counted. You can rewrite the texts of the draft by hand, undo the last change, and nothing reaches [`content/`](content)
 until you apply the draft.
 
-Conversations are kept in `.studio/`, which git ignores. The preview needs the Chromium of
+Conversations are kept in `.studio/`, which git ignores, and can be deleted from the history. The preview needs the Chromium of
 Playwright (`bunx playwright install chromium`). The studio listens on your computer only and
 does not exist in a production build or on the showcase site.
 
