@@ -179,7 +179,23 @@ describe("Studio", () => {
     await waitFor(() => expect(flying()).toBeNull());
   });
 
-  it("offers the corrected sentence, and explains a refusal in French", async () => {
+  it("offers the corrected sentence", async () => {
+    const corrections = [{ from: "fini", to: "terminé" }];
+    const reply = view(
+      [
+        { from: "owner", text: "J'ai fini." },
+        { ...proposal, corrections },
+      ],
+      { pending: false, canUndo: false },
+    );
+    render(<Studio actions={actions({ send: async () => reply })} />);
+    say("J'ai fini.");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reprendre la phrase corrigée" }));
+    expect(screen.getByLabelText("Votre message")).toHaveValue("J'ai terminé.");
+  });
+
+  it("shows the mistakes of the last answer only, and explains a refusal in French", async () => {
     const corrections = [{ from: "fini", to: "terminé" }];
     const reply = view(
       [
@@ -197,8 +213,7 @@ describe("Studio", () => {
     say("J'ai fini.");
 
     expect(await screen.findByText(/champ languages \(anglais\) : Italian/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reprendre la phrase corrigée" }));
-    expect(screen.getByLabelText("Votre message")).toHaveValue("J'ai terminé.");
+    expect(screen.queryByRole("button", { name: "Reprendre la phrase corrigée" })).toBeNull();
   });
 
   it("gives the message back when the request fails", async () => {

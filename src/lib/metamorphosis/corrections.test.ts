@@ -17,6 +17,19 @@ describe("corrections", () => {
     );
   });
 
+  it("lets a month abbreviation and the first capital pass", () => {
+    const text = "je comprends pas, le 10 dec 2026";
+    expect(
+      usableCorrections(
+        [
+          { from: "je comprends pas", to: "Je comprends pas" },
+          { from: "dec", to: "déc." },
+        ],
+        text,
+      ),
+    ).toEqual([]);
+  });
+
   it("fixes whole words only", () => {
     expect(
       applyCorrections("Data (a) ajouter a outil.", [{ from: "a outil", to: "à outil" }]),

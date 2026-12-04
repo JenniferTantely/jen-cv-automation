@@ -183,6 +183,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
                 onCorrect={asked ? undefined : write}
                 onReply={asked && position === messages.length - 1 ? say : undefined}
                 replying={sending !== null}
+                latest={position === messages.length - 1 && sending === null}
                 t={t}
               />
             ))}

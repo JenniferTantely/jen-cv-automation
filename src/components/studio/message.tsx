@@ -92,6 +92,7 @@ export function Message({
   onCorrect,
   onReply,
   replying,
+  latest,
   t,
 }: {
   message: ChatMessage;
@@ -104,6 +105,8 @@ export function Message({
   onReply?: (text: string) => void;
   /** The answer is on its way. */
   replying?: boolean;
+  /** Remarks on the writing are only shown under the last answer. */
+  latest?: boolean;
   t: StudioDictionary;
 }) {
   if (message.from === "owner") {
@@ -156,7 +159,7 @@ export function Message({
       {message.kind === "applied" || message.kind === "undone" || message.kind === "stale" ? (
         <p>{t[message.kind]}</p>
       ) : null}
-      {message.kind === "question" || message.kind === "proposal" ? (
+      {latest && (message.kind === "question" || message.kind === "proposal") ? (
         <Mistakes corrections={message.corrections} said={said} onCorrect={onCorrect} t={t} />
       ) : null}
       {onReply && message.kind === "question" ? (

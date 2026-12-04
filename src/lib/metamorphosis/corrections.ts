@@ -30,14 +30,25 @@ function distance(a: string, b: string): number {
 const plain = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 const digits = (text: string) => (text.match(/\d+/g) ?? []).join(" ");
 
+const abbreviatedMonth = /^(jan|janv|fev|fevr|avr|juil|sept|oct|nov|dec)\.?$/;
+
+/** Not worth a remark in a chat: a capital to open a message, an accent in "dec". */
+function trifle({ from, to }: Correction, sentence: string) {
+  const capitalised = from.charAt(0).toUpperCase() + from.slice(1);
+  if (sentence.startsWith(from) && to === capitalised) return true;
+  return abbreviatedMonth.test(plain(from)) && plain(from) === plain(to).replace(/\.$/, "");
+}
+
 /**
  * An accepted correction becomes part of the sentence, and the sentence is where facts come
  * from. So a correction may only fix the writing: it quotes the sentence, keeps every number
  * and stays close to what was typed (accents and capitals cost nothing).
  */
 export function usableCorrections(corrections: Correction[], sentence: string): Correction[] {
-  return corrections.filter(({ from, to }) => {
+  return corrections.filter((correction) => {
+    const { from, to } = correction;
     if (from === to || !quotes(sentence, from) || digits(from) !== digits(to)) return false;
+    if (trifle(correction, sentence)) return false;
     const allowed = Math.max(2, Math.floor(from.length / 4));
     return distance(plain(from), plain(to)) <= allowed;
   });
