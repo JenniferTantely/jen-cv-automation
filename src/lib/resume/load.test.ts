@@ -1,27 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { resumeFacts } from "./consistency";
 import { loadResume, loadSample, parseResume } from "./load";
-import type { Resume } from "./schema";
 
 const fr = loadResume("fr");
 const en = loadResume("en");
-
-// What must be identical in both languages: facts, not wording.
-function facts(resume: Resume) {
-  return {
-    name: resume.basics.name,
-    email: resume.basics.email,
-    links: resume.basics.links.map((link) => link.url),
-    skills: resume.skills.length,
-    experience: resume.experience.map((job) => ({
-      org: job.org,
-      bullets: job.bullets.length,
-      stack: job.stack,
-    })),
-    projects: resume.projects.map((project) => ({ title: project.title, stack: project.stack })),
-    education: resume.education.map((entry) => ({ org: entry.org, hasNote: Boolean(entry.note) })),
-    training: resume.training.map((entry) => ({ org: entry.org })),
-  };
-}
 
 describe("resume content", () => {
   it("loads and validates the French and English files", () => {
@@ -30,7 +12,7 @@ describe("resume content", () => {
   });
 
   it("tells the same facts in both languages", () => {
-    expect(facts(fr)).toEqual(facts(en));
+    expect(resumeFacts(fr)).toEqual(resumeFacts(en));
   });
 
   it("does not store a phone number", () => {
@@ -56,7 +38,7 @@ describe("sample resume (showcase demo)", () => {
   });
 
   it("tells the same facts in both languages", () => {
-    expect(facts(sampleFr.resume)).toEqual(facts(sampleEn.resume));
+    expect(resumeFacts(sampleFr.resume)).toEqual(resumeFacts(sampleEn.resume));
   });
 
   it("is fictional: example.com addresses only, no phone number", () => {
