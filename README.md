@@ -150,6 +150,11 @@ Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` in `.env.local` (see [`.env.examp
 any provider with an OpenAI-compatible API will do. Your resume is sent to that provider, without
 your email address, links or name. One page is still checked when the PDFs are built.
 
+## Making it yours
+
+Fork it and use it for your own resume: your settings live in [`cv.config.ts`](cv.config.ts),
+your resume in [`content/`](content). Follow the [forking guide](docs/forking.md).
+
 ## Building the PDFs
 
 ```sh
