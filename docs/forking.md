@@ -39,7 +39,8 @@ workflows in the Actions tab of your fork. Without the token, a fork publishes n
 ### Assisted updates
 
 Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` in `.env.local` with your own provider. No key
-comes with the repository.
+comes with the repository. Use it from the command line, or in the page opened by
+`bun run studio`.
 
 ### Showcase site
 

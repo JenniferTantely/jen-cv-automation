@@ -37,6 +37,28 @@ function addEntry(source: string, path: Path, entry: Value): string {
   return splice(source, line.start, line.start, `${indent(toYaml([entry]), line.spaces)}\n`);
 }
 
+function removeEntry(source: string, path: Path): string {
+  const list = path.slice(0, -1);
+  const index = Number(path.at(-1));
+  const { node, start, end } = nodeAt(source, list);
+  if (!isSeq(node) || !isMap(node.items[index])) {
+    throw new Error(`There is no ${path.join(".")} in the file`);
+  }
+  if (node.items.length === 1) {
+    const trailing = source.slice(start, end).endsWith("\n") ? "\n" : "";
+    const head = source.slice(0, start).replace(/:\s*$/, ": ");
+    return `${head}[]${trailing}${source.slice(end)}`;
+  }
+  const lineOf = (i: number) => indentation(source, nodeAt(source, [...list, i]).start).start;
+  const from = lineOf(index);
+  const to = index + 1 < node.items.length ? lineOf(index + 1) : nodeAt(source, path).end;
+  const rest = source.slice(to);
+  // The last entry may stop before its line break.
+  return (
+    source.slice(0, from) + (to > 0 && source[to - 1] !== "\n" ? rest.replace(/^\n/, "") : rest)
+  );
+}
+
 function setValue(source: string, path: Path, before: Value, after: Value): string {
   if (typeof after === "string") {
     const { start, end } = nodeAt(source, path);
@@ -59,13 +81,16 @@ function setValue(source: string, path: Path, before: Value, after: Value): stri
 
 /** Applies the changes to the YAML text, one at a time, re-reading the positions each time. */
 export function applyChanges(source: string, changes: Change[]): string {
-  // Additions go last: they shift the indexes that the other changes point to.
-  const ordered = [...changes].sort((a, b) => Number(a.kind === "add") - Number(b.kind === "add"));
-  return ordered.reduce(
-    (text, change) =>
-      change.kind === "add"
-        ? addEntry(text, change.path, change.after)
-        : setValue(text, change.path, change.before, change.after),
-    source,
-  );
+  // Removals and additions shift the indexes the other changes point to: fields first, then
+  // removals from the bottom up, then additions.
+  const rank = { set: 0, remove: 1, add: 2 };
+  const ordered = [...changes].sort((a, b) => {
+    if (a.kind === "remove" && b.kind === "remove") return Number(b.path[1]) - Number(a.path[1]);
+    return rank[a.kind] - rank[b.kind];
+  });
+  return ordered.reduce((text, change) => {
+    if (change.kind === "add") return addEntry(text, change.path, change.after);
+    if (change.kind === "remove") return removeEntry(text, change.path);
+    return setValue(text, change.path, change.before, change.after);
+  }, source);
 }

@@ -139,16 +139,39 @@ bun run metamorphosis "In December 2026 I took the Introduction to Kubernetes tr
 It proposes the change in both languages, shows each field before and after, and writes
 [`content/`](content) only if you accept. It never commits. Add `--dry-run` to only look.
 
-- **It asks instead of guessing**: if a date or another fact is missing, you get a question.
+- **It asks instead of guessing**: if a date or another fact is missing, or your resume already
+  says it, you get a question. An entry that already exists is never added twice.
+- **Dates in words**: "today", "yesterday", "last month" or "this year" (or their French
+  equivalents) are turned into dates before the model reads your sentence.
+- **Writing mistakes**: those of your sentence are listed with their correction. A correction
+  that would change a number or a word is dropped.
 - **Fact guard**: every new number, month and name must come from your sentence or your resume,
   and a technology cannot slip from one job into another. This is plain code, not a second model.
   It cannot judge a claim written in ordinary words, so read the proposal.
-- **Limited reach**: it cannot change your name or contact details, or delete an entry.
+- **Limited reach**: it cannot change your name or contact details, and removes an entry only
+  when you ask.
 - **Same facts in both languages**, validated by the same schema as the rest.
 
 Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` in `.env.local` (see [`.env.example`](.env.example)):
 any provider with an OpenAI-compatible API will do. Your resume is sent to that provider, without
 your email address, links or name. One page is still checked when the PDFs are built.
+
+### The studio
+
+```sh
+bun run studio   # then open http://localhost:3000/studio
+```
+
+A chat on one side, the resume it is shaping on the other. Say what changed, fill in the
+missing details in the form under a question (or drop the request), then adjust the same draft: "remove the Wally project" keeps what you
+added before. The PDF is only printed once a proposal is ready, in both languages, before or
+after the draft, with the changes highlighted, in the viewer of your browser so you can zoom.
+Its pages are counted. You can undo the last change, and nothing reaches [`content/`](content)
+until you apply the draft.
+
+Conversations are kept in `.studio/`, which git ignores. The preview needs the Chromium of
+Playwright (`bunx playwright install chromium`). The studio listens on your computer only and
+does not exist in a production build or on the showcase site.
 
 ## Making it yours
 
@@ -200,7 +223,7 @@ On the public deployment, set `SHOWCASE=1`: the real resume pages (`/resume/fr`,
 | 5 | Resume page and PDF | Done |
 | 6 | Showcase site | Done: the resume pages stay a tool, the site is a separate showcase |
 | 7 | Portfolio sync, by script and by GitHub Action | Done |
-| 8 | LLM-assisted updates | Engine and command line done; web studio and pull request next |
+| 8 | LLM-assisted updates | Engine, command line and local studio done; online use and pull request next |
 | 9 | More languages for one resume, beyond French and English | Later |
 
 ## Getting started
@@ -215,6 +238,7 @@ bun run dev      # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `bun run dev` | Start the development server |
+| `bun run studio` | Open the Metamorphosis studio, on this computer only |
 | `bun run build` | Production build |
 | `bun run lint` | Check lint and formatting with Biome |
 | `bun run typecheck` | TypeScript |

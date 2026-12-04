@@ -23,14 +23,39 @@ const months = [
 ];
 const monthOf = new Map(months.flatMap((names, month) => names.map((name) => [name, month])));
 
+/** The month, from 0, that a lower case word without accents names. */
+export const monthNumber = (word: string) => monthOf.get(word);
+
 /** Words that are translations of each other and are capitalised in English. */
 const translations = [
-  ["french", "francais"],
-  ["english", "anglais"],
+  ["french", "francais", "francaise"],
+  ["english", "anglais", "anglaise"],
   ["malagasy", "malgache"],
-  ["spanish", "espagnol"],
-  ["german", "allemand"],
-  ["chinese", "chinois"],
+  ["spanish", "espagnol", "espagnole"],
+  ["german", "allemand", "allemande"],
+  ["italian", "italien", "italienne"],
+  ["portuguese", "portugais", "portugaise"],
+  ["chinese", "chinois", "chinoise"],
+  ["mandarin"],
+  ["japanese", "japonais", "japonaise"],
+  ["korean", "coreen", "coreenne"],
+  ["russian", "russe"],
+  ["arabic", "arabe"],
+  ["dutch", "neerlandais", "neerlandaise"],
+  ["hindi"],
+  ["turkish", "turc", "turque"],
+  ["swahili"],
+  ["france"],
+  ["madagascar"],
+  ["germany", "allemagne"],
+  ["italy", "italie"],
+  ["spain", "espagne"],
+  ["china", "chine"],
+  ["japan", "japon"],
+  ["mauritius", "maurice"],
+  ["morocco", "maroc"],
+  ["switzerland", "suisse"],
+  ["belgium", "belgique"],
 ];
 
 /** "Still going on": the usual end of a period, which the sentence rarely spells out. */
@@ -110,6 +135,10 @@ const modes: Record<string, Mode> = {
   role: "title",
 };
 
+/** Whether every word of a text comes from what the owner said. */
+export const isSaid = (text: string, said: string) =>
+  unsupported(text, knownFrom([said]), "every").length === 0;
+
 function strings(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (value && typeof value === "object") return Object.values(value).flatMap(strings);
@@ -125,6 +154,8 @@ export function findUnsupportedFacts(
   const everything = knownFrom([sentence, ...strings(resumes)]);
 
   const problems = operations.flatMap((operation) => {
+    // A removal states nothing.
+    if (operation.type === "remove") return [];
     // An entry only takes facts from the sentence and from itself: a technology used in
     // one job must not slip into another.
     const target =

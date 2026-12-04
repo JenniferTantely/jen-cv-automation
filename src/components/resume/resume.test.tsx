@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { resumeLabels } from "@/lib/resume/labels";
-import { loadResume } from "@/lib/resume/load";
+import { loadResume, loadSample } from "@/lib/resume/load";
 import { resumeSchema } from "@/lib/resume/schema";
 import { Resume } from "./resume";
 
@@ -51,5 +51,18 @@ describe.each(resumeSchema.shape.lang.options)("Resume (%s)", (lang) => {
     const { container } = render(<Resume resume={data} />);
 
     expect(container.querySelector("[data-phone-slot]")).toBeEmptyDOMElement();
+  });
+});
+
+describe("highlighted changes", () => {
+  it("marks the given places and nothing else, without changing the text", () => {
+    const { resume } = loadSample("en");
+    const plain = render(<Resume resume={resume} />).container.textContent;
+    cleanup();
+    const { container } = render(
+      <Resume resume={resume} marks={new Set(["summary", "experience.0"])} />,
+    );
+    expect(container.querySelectorAll(".changed")).toHaveLength(2);
+    expect(container.textContent).toBe(plain);
   });
 });

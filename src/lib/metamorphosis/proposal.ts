@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// What the model is allowed to answer. Contact details, name and links are not editable,
-// and nothing can delete an entry.
+// What the model is allowed to answer. Contact details, name and links are not editable, and
+// an entry is only removed when the person asks for it.
 
 const line = z
   .string()
@@ -59,6 +59,11 @@ const operation = z.union([
   update("education", entry.omit({ note: true })),
   update("training", entry.omit({ note: true })),
   z.strictObject({
+    type: z.literal("remove"),
+    section: z.enum(["experience", "projects", "education", "training"]),
+    index,
+  }),
+  z.strictObject({
     type: z.literal("skill"),
     index,
     fr: z.strictObject({ items: line }),
@@ -72,9 +77,24 @@ const operation = z.union([
   }),
 ]);
 
+// Writing mistakes of the sentence. Optional: a model that finds none leaves it out.
+const corrections = z
+  .array(z.strictObject({ from: line, to: line }))
+  .max(10)
+  .optional();
+
+// The details a question asks for, so that they can be filled in at once.
+const field = z.strictObject({
+  label: line,
+  value: z.string().trim().max(200).optional(),
+  example: z.string().trim().max(200).optional(),
+});
+
+export type Field = z.infer<typeof field>;
+
 export const answerSchema = z.union([
-  z.strictObject({ question: line }),
-  z.strictObject({ operations: z.array(operation).min(1).max(6) }),
+  z.strictObject({ question: line, fields: z.array(field).max(6).optional(), corrections }),
+  z.strictObject({ operations: z.array(operation).min(1).max(6), corrections }),
 ]);
 
 export type Operation = z.infer<typeof operation>;

@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "next dev",
+    "studio": "STUDIO=1 next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start",
     "lint": "biome check .",

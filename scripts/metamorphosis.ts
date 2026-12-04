@@ -17,9 +17,11 @@ const file = (lang: (typeof languages)[number]) =>
   join(process.cwd(), "content", `resume.${lang}.yml`);
 
 function show(change: Change) {
-  console.log(`\n  ${change.path.join(".")}${change.kind === "add" ? " (new entry)" : ""}`);
-  if (change.kind === "set") console.log(`  - ${JSON.stringify(change.before)}`);
-  console.log(`  + ${JSON.stringify(change.after)}`);
+  const label =
+    change.kind === "add" ? " (new entry)" : change.kind === "remove" ? " (removed)" : "";
+  console.log(`\n  ${change.path.join(".")}${label}`);
+  if (change.kind !== "add") console.log(`  - ${JSON.stringify(change.before)}`);
+  if (change.kind !== "remove") console.log(`  + ${JSON.stringify(change.after)}`);
 }
 
 async function main(): Promise<number> {
@@ -43,6 +45,11 @@ async function main(): Promise<number> {
   try {
     for (let questions = 0; questions < 4; questions += 1) {
       const outcome = await propose(sentence, sources, ai);
+
+      if (outcome.status !== "rejected" && outcome.corrections.length > 0) {
+        console.log("\nMistakes in your sentence:");
+        for (const { from, to } of outcome.corrections) console.log(`  ${from} -> ${to}`);
+      }
 
       if (outcome.status === "question") {
         if (dryRun) {

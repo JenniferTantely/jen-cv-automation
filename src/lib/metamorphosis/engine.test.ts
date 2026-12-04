@@ -99,11 +99,127 @@ describe("propose", () => {
     expect(lost(sources.fr, outcome.sources.fr)).toEqual([]);
   });
 
+  it("refuses to add an entry the resume already holds", async () => {
+    const [fr, en] = [parseResume(sources.fr, "fr").experience[0], before.experience[0]];
+    const again = { operations: [{ type: "add", section: "experience", fr, en }] };
+    const outcome = await propose("Ajoute ce poste.", sources, answering(again, again));
+
+    expect(outcome).toMatchObject({
+      status: "rejected",
+      problems: [expect.stringContaining("Already in your resume")],
+    });
+  });
+
+  it("knows the date meant by today, and accepts it", async () => {
+    const entry = (period: string, title: string) => ({ title, org: "Contoso", period });
+    const answer = {
+      operations: [
+        {
+          type: "add",
+          section: "training",
+          fr: entry("4 déc. 2026", "Formation Docker"),
+          en: entry("Dec. 4, 2026", "Docker training"),
+        },
+      ],
+    };
+    const ai = answering(answer);
+    const text = "Aujourd'hui j'ai suivi une formation Docker chez Contoso.";
+
+    await expect(propose(text, sources, ai, { now: new Date(2026, 11, 4) })).resolves.toMatchObject(
+      {
+        status: "proposal",
+      },
+    );
+    expect(ai.mock.calls[0]?.[0].at(-1)?.content).toContain("today = 4 décembre 2026");
+  });
+
+  it("accepts a language named in the other language", async () => {
+    const text = { type: "text", field: "languages", fr: "Italien (débutant)" };
+    const outcome = await proposal(
+      { operations: [{ ...text, en: "Italian (beginner)" }] },
+      "J'apprends l'italien, je suis débutant.",
+    );
+    expect(outcome.sources.en).toContain("Italian (beginner)");
+  });
+
+  it.each([
+    ["projects", 0],
+    ["projects", before.projects.length - 1],
+    ["training", 0],
+  ] as const)("removes the entry of %s at %i, and nothing else", async (section, index) => {
+    const outcome = await proposal(
+      { operations: [{ type: "remove", section, index }] },
+      "Enlève cette entrée.",
+    );
+    for (const lang of ["fr", "en"] as const) {
+      const old = parseResume(sources[lang], lang);
+      const now = parseResume(outcome.sources[lang], lang);
+      expect(now).toEqual({ ...old, [section]: old[section].filter((_, i) => i !== index) });
+    }
+  });
+
+  it("removes two entries and changes a third in one go", async () => {
+    const outcome = await proposal(
+      {
+        operations: [
+          { type: "remove", section: "projects", index: 0 },
+          { type: "remove", section: "training", index: 0 },
+          { type: "text", field: "summary", fr: "Court.", en: "Short." },
+        ],
+      },
+      "Enlève le premier projet et la première formation, et raccourcis le résumé.",
+    );
+    const after = parseResume(outcome.sources.en, "en");
+    expect(after.projects).toEqual(before.projects.slice(1));
+    expect(after.training).toEqual(before.training.slice(1));
+    expect(after.summary).toBe("Short.");
+  });
+
+  it("asks its questions in the language of the interface", async () => {
+    const ai = answering({ question: "Quand ?" });
+    await propose("client management", sources, ai, { language: "fr" });
+    expect(ai.mock.calls[0]?.[0][0]?.content).toContain("Write your questions in French");
+  });
+
+  it("sends back a title that starts like a reply, and takes the corrected one", async () => {
+    const training = (fr: string, en: string) => ({
+      operations: [
+        {
+          type: "add",
+          section: "training",
+          fr: { title: fr, org: "IBM", period: "2026" },
+          en: { title: en, org: "IBM", period: "2026" },
+        },
+      ],
+    });
+    const ai = answering(
+      training("en gestion de projet", "Project management training"),
+      training("Formation en Gestion de projet", "Project management training"),
+    );
+    const outcome = await propose(
+      "Formation IBM en 2026, formation en gestion de projet, project management training.",
+      sources,
+      ai,
+    );
+
+    expect(outcome.status).toBe("proposal");
+    expect(ai).toHaveBeenCalledTimes(2);
+  });
+
+  it("names the boxes in words, whatever the model calls them", async () => {
+    const ai = answering({ question: "Quoi ?", fields: [{ label: "org" }, { label: "Lieu" }] });
+    await expect(propose("Une formation.", sources, ai, { language: "fr" })).resolves.toMatchObject(
+      { fields: [{ label: "Organisme" }, { label: "Lieu" }] },
+    );
+  });
+
   it("passes the question of the model on", async () => {
     const ai = answering({ question: "En quel mois ?" });
     await expect(propose("J'ai fini.", sources, ai)).resolves.toEqual({
       status: "question",
       question: "En quel mois ?",
+      fields: [],
+      corrections: [],
     });
   });
 
