@@ -5,6 +5,8 @@ import type { ResumeLang } from "../resume/schema";
 import { type Ai, AiError, type Message } from "./ai";
 import { applyChanges } from "./apply";
 import { type Change, toChanges } from "./changes";
+import { type Correction, usableCorrections } from "./corrections";
+import { findDuplicates } from "./duplicates";
 import { findUnsupportedFacts } from "./facts";
 import { buildMessages } from "./prompt";
 import { answerSchema } from "./proposal";
@@ -12,8 +14,13 @@ import { answerSchema } from "./proposal";
 export type Sources = Record<ResumeLang, string>;
 
 export type Outcome =
-  | { status: "question"; question: string }
-  | { status: "proposal"; changes: Record<ResumeLang, Change[]>; sources: Sources }
+  | { status: "question"; question: string; corrections: Correction[] }
+  | {
+      status: "proposal";
+      changes: Record<ResumeLang, Change[]>;
+      sources: Sources;
+      corrections: Correction[];
+    }
   | { status: "rejected"; problems: string[] };
 
 const ATTEMPTS = 2;
@@ -29,13 +36,21 @@ function evaluate(answer: string, sentence: string, sources: Sources): Outcome {
   }
   const parsed = answerSchema.safeParse(json);
   if (!parsed.success) return reject(z.prettifyError(parsed.error));
-  if ("question" in parsed.data) return { status: "question", question: parsed.data.question };
+  const corrections = usableCorrections(parsed.data.corrections ?? [], sentence);
+  if ("question" in parsed.data) {
+    return { status: "question", question: parsed.data.question, corrections };
+  }
 
   const { operations } = parsed.data;
   const resumes = {
     fr: parseResume(sources.fr, "resume.fr.yml"),
     en: parseResume(sources.en, "resume.en.yml"),
   };
+  const duplicates = findDuplicates(operations, [resumes.fr, resumes.en]);
+  if (duplicates.length > 0) {
+    return reject(...duplicates.map((entry) => `Already in your resume: ${entry}`));
+  }
+
   const unsupported = findUnsupportedFacts(operations, sentence, [resumes.fr, resumes.en]);
   if (unsupported.length > 0) {
     return reject(...unsupported.map((fact) => `Not in your sentence or resume, ${fact}`));
@@ -55,7 +70,7 @@ function evaluate(answer: string, sentence: string, sources: Sources): Outcome {
     if (JSON.stringify(resumeFacts(fr)) !== JSON.stringify(resumeFacts(en))) {
       return reject("French and English would no longer tell the same facts");
     }
-    return { status: "proposal", changes, sources: next };
+    return { status: "proposal", changes, sources: next, corrections };
   } catch (error) {
     return reject(error instanceof Error ? error.message : "The changes cannot be applied");
   }

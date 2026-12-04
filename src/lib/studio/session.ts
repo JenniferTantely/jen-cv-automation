@@ -3,18 +3,20 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Ai } from "../metamorphosis/ai";
 import type { Change } from "../metamorphosis/changes";
+import type { Correction } from "../metamorphosis/corrections";
 import { propose, type Sources } from "../metamorphosis/engine";
 import { parseResume } from "../resume/load";
 import type { Resume, ResumeLang } from "../resume/schema";
 
 export type Proposal =
-  | { status: "question"; question: string }
+  | { status: "question"; question: string; corrections: Correction[] }
   | { status: "rejected"; problems: string[] }
   | {
       status: "proposal";
       id: string;
       changes: Record<ResumeLang, Change[]>;
       resumes: Record<ResumeLang, Resume>;
+      corrections: Correction[];
     };
 
 export type Applied = "applied" | "expired" | "stale";
@@ -47,6 +49,7 @@ export function createSession(contentDir: string, pending: Pending) {
         status: "proposal",
         id,
         changes: outcome.changes,
+        corrections: outcome.corrections,
         resumes: {
           fr: parseResume(outcome.sources.fr, "resume.fr.yml"),
           en: parseResume(outcome.sources.en, "resume.en.yml"),

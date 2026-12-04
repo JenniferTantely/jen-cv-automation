@@ -99,11 +99,23 @@ describe("propose", () => {
     expect(lost(sources.fr, outcome.sources.fr)).toEqual([]);
   });
 
+  it("refuses to add an entry the resume already holds", async () => {
+    const [fr, en] = [parseResume(sources.fr, "fr").experience[0], before.experience[0]];
+    const again = { operations: [{ type: "add", section: "experience", fr, en }] };
+    const outcome = await propose("Ajoute ce poste.", sources, answering(again, again));
+
+    expect(outcome).toMatchObject({
+      status: "rejected",
+      problems: [expect.stringContaining("Already in your resume")],
+    });
+  });
+
   it("passes the question of the model on", async () => {
     const ai = answering({ question: "En quel mois ?" });
     await expect(propose("J'ai fini.", sources, ai)).resolves.toEqual({
       status: "question",
       question: "En quel mois ?",
+      corrections: [],
     });
   });
 

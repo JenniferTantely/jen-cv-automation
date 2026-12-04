@@ -16,6 +16,12 @@ with operations of these shapes:
 {"type":"skill","index":0,"fr":{"items":"full comma separated list"},"en":{"items":"..."}}
 {"type":"text","field":"role" | "summary" | "languages","fr":"...","en":"..."}
 
+Both shapes accept "corrections": [{"from": "exact fragment of the sentence", "to": "fixed"}],
+one for each spelling, grammar, accent or capital mistake of the sentence. Fix the writing only,
+never the style or the facts, and leave the key out when there is no mistake. Write the resume
+and your question without those mistakes. List them in a question too, for example
+{"question": "...", "corrections": [{"from": "j'ai finit", "to": "j'ai fini"}]}
+
 Rules:
 - Never invent. Use only facts from the sentence or already in the resume: no new date, number,
   technology, organisation, duty or result. If a required fact is missing, ask a question.

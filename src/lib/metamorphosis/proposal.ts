@@ -72,9 +72,15 @@ const operation = z.union([
   }),
 ]);
 
+// Writing mistakes of the sentence. Optional: a model that finds none leaves it out.
+const corrections = z
+  .array(z.strictObject({ from: line, to: line }))
+  .max(10)
+  .optional();
+
 export const answerSchema = z.union([
-  z.strictObject({ question: line }),
-  z.strictObject({ operations: z.array(operation).min(1).max(6) }),
+  z.strictObject({ question: line, corrections }),
+  z.strictObject({ operations: z.array(operation).min(1).max(6), corrections }),
 ]);
 
 export type Operation = z.infer<typeof operation>;

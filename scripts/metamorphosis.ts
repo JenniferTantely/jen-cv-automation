@@ -44,6 +44,11 @@ async function main(): Promise<number> {
     for (let questions = 0; questions < 4; questions += 1) {
       const outcome = await propose(sentence, sources, ai);
 
+      if (outcome.status !== "rejected" && outcome.corrections.length > 0) {
+        console.log("\nMistakes in your sentence:");
+        for (const { from, to } of outcome.corrections) console.log(`  ${from} -> ${to}`);
+      }
+
       if (outcome.status === "question") {
         if (dryRun) {
           console.log(`\nQuestion: ${outcome.question}`);
