@@ -9,6 +9,7 @@ import { type Correction, usableCorrections } from "./corrections";
 import { relativeDates } from "./dates";
 import { findDuplicates } from "./duplicates";
 import { findUnsupportedFacts } from "./facts";
+import { futurePeriods } from "./future";
 import { buildMessages } from "./prompt";
 import { answerSchema, type Operation } from "./proposal";
 
@@ -52,12 +53,20 @@ export type Outcome =
       changes: Record<ResumeLang, Change[]>;
       sources: Sources;
       corrections: Correction[];
+      /** New periods that are still to come, for the owner to confirm. */
+      future: Record<ResumeLang, string[]>;
     }
   | { status: "rejected"; problems: string[] };
 
 const ATTEMPTS = 2;
 
-function evaluate(answer: string, sentence: string, facts: string, sources: Sources): Outcome {
+function evaluate(
+  answer: string,
+  sentence: string,
+  facts: string,
+  sources: Sources,
+  now: Date,
+): Outcome {
   const reject = (...problems: string[]): Outcome => ({ status: "rejected", problems });
 
   let json: unknown;
@@ -111,7 +120,11 @@ function evaluate(answer: string, sentence: string, facts: string, sources: Sour
     if (JSON.stringify(resumeFacts(fr)) !== JSON.stringify(resumeFacts(en))) {
       return reject("French and English would no longer tell the same facts");
     }
-    return { status: "proposal", changes, sources: next, corrections };
+    const future = {
+      fr: futurePeriods(changes.fr, now),
+      en: futurePeriods(changes.en, now),
+    };
+    return { status: "proposal", changes, sources: next, corrections, future };
   } catch (error) {
     return reject(error instanceof Error ? error.message : "The changes cannot be applied");
   }
@@ -153,7 +166,7 @@ export async function propose(
         throw error;
       continue;
     }
-    const outcome = evaluate(answer, sentence, facts, sources);
+    const outcome = evaluate(answer, sentence, facts, sources, now);
     if (outcome.status !== "rejected") return outcome;
     problems = outcome.problems;
     messages.push(

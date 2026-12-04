@@ -23,6 +23,9 @@ const months = [
 ];
 const monthOf = new Map(months.flatMap((names, month) => names.map((name) => [name, month])));
 
+/** The month, from 0, that a lower case word without accents names. */
+export const monthNumber = (word: string) => monthOf.get(word);
+
 /** Words that are translations of each other and are capitalised in English. */
 const translations = [
   ["french", "francais", "francaise"],

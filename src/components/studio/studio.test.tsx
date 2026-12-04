@@ -116,6 +116,13 @@ describe("Studio", () => {
     expect(screen.queryByTitle("Aperçu")).toBeNull();
   });
 
+  it("warns about a date that is still to come", async () => {
+    const late = view([{ ...proposal, future: { fr: ["10 déc. 2026"], en: ["Dec. 10, 2026"] } }]);
+    render(<Studio actions={actions({ send: async () => late })} />);
+    say("Plus court.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Date à venir : 10 déc. 2026");
+  });
+
   it("sends with Enter, and keeps a new line for Shift and Enter", async () => {
     const studio = actions();
     render(<Studio actions={studio} />);

@@ -11,7 +11,13 @@ import { diffResumes, type Side } from "./diff";
 
 type Reply =
   | { kind: "question"; text: string; corrections: Correction[] }
-  | { kind: "proposal"; changes: Record<ResumeLang, Change[]>; corrections: Correction[] }
+  | {
+      kind: "proposal";
+      changes: Record<ResumeLang, Change[]>;
+      corrections: Correction[];
+      /** Absent from the conversations saved before this check. */
+      future?: Record<ResumeLang, string[]>;
+    }
   | { kind: "rejected"; problems: string[] }
   | { kind: "error"; text: string }
   | { kind: "applied" | "undone" | "stale" };
@@ -156,7 +162,8 @@ export function createStudio(contentDir: string, dataDir: string) {
           // The first one stays: it is what the files held.
           if (stored.drafts.length > DRAFTS) stored.drafts.splice(1, 1);
           stored.revision += 1;
-          reply = { kind: "proposal", changes: outcome.changes, corrections: outcome.corrections };
+          const { changes, corrections, future } = outcome;
+          reply = { kind: "proposal", changes, corrections, future };
         }
       } catch (error) {
         reply = { kind: "error", text: error instanceof Error ? error.message : "Unknown error" };

@@ -131,6 +131,14 @@ export function Message({
               />
             ))}
           </ul>
+          {message.future?.[locale].length ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-amber-300/50 p-3 text-amber-200"
+            >
+              {t.future.replace("{dates}", message.future[locale].join(", "))}
+            </p>
+          ) : null}
         </>
       ) : null}
       {message.kind === "rejected" ? (
