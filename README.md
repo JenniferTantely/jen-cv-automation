@@ -141,12 +141,15 @@ It proposes the change in both languages, shows each field before and after, and
 
 - **It asks instead of guessing**: if a date or another fact is missing, or your resume already
   says it, you get a question. An entry that already exists is never added twice.
+- **Dates in words**: "today", "yesterday", "last month" or "this year" (or their French
+  equivalents) are turned into dates before the model reads your sentence.
 - **Writing mistakes**: those of your sentence are listed with their correction. A correction
   that would change a number or a word is dropped.
 - **Fact guard**: every new number, month and name must come from your sentence or your resume,
   and a technology cannot slip from one job into another. This is plain code, not a second model.
   It cannot judge a claim written in ordinary words, so read the proposal.
-- **Limited reach**: it cannot change your name or contact details, or delete an entry.
+- **Limited reach**: it cannot change your name or contact details, and removes an entry only
+  when you ask.
 - **Same facts in both languages**, validated by the same schema as the rest.
 
 Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` in `.env.local` (see [`.env.example`](.env.example)):
@@ -159,10 +162,16 @@ your email address, links or name. One page is still checked when the PDFs are b
 bun run studio   # then open http://localhost:3000/studio
 ```
 
-The same engine in a page: the butterfly keeps its wings folded while it waits and opens them
-when a proposal is ready. You read each field before and after, preview the real resume in
-both languages with the one page check, then apply or cancel. It listens on your computer
-only and does not exist in a production build or on the showcase site.
+A chat on one side, the resume it is shaping on the other. Say what changed, answer the
+questions under them, then adjust the same draft: "remove the Wally project" keeps what you
+added before. The PDF is only printed once a proposal is ready, in both languages, before or
+after the draft, with the changes highlighted, in the viewer of your browser so you can zoom.
+Its pages are counted. You can undo the last change, and nothing reaches [`content/`](content)
+until you apply the draft.
+
+Conversations are kept in `.studio/`, which git ignores. The preview needs the Chromium of
+Playwright (`bunx playwright install chromium`). The studio listens on your computer only and
+does not exist in a production build or on the showcase site.
 
 ## Making it yours
 
