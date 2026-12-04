@@ -150,6 +150,17 @@ Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` in `.env.local` (see [`.env.examp
 any provider with an OpenAI-compatible API will do. Your resume is sent to that provider, without
 your email address, links or name. One page is still checked when the PDFs are built.
 
+### The studio
+
+```sh
+bun run studio   # then open http://localhost:3000/studio
+```
+
+The same engine in a page: the butterfly keeps its wings folded while it waits and opens them
+when a proposal is ready. You read each field before and after, preview the real resume in
+both languages with the one page check, then apply or cancel. It listens on your computer
+only and does not exist in a production build or on the showcase site.
+
 ## Making it yours
 
 Fork it and use it for your own resume: your settings live in [`cv.config.ts`](cv.config.ts),
@@ -200,7 +211,7 @@ On the public deployment, set `SHOWCASE=1`: the real resume pages (`/resume/fr`,
 | 5 | Resume page and PDF | Done |
 | 6 | Showcase site | Done: the resume pages stay a tool, the site is a separate showcase |
 | 7 | Portfolio sync, by script and by GitHub Action | Done |
-| 8 | LLM-assisted updates | Engine and command line done; web studio and pull request next |
+| 8 | LLM-assisted updates | Engine, command line and local studio done; online use and pull request next |
 | 9 | More languages for one resume, beyond French and English | Later |
 
 ## Getting started
@@ -215,6 +226,7 @@ bun run dev      # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `bun run dev` | Start the development server |
+| `bun run studio` | Open the Metamorphosis studio, on this computer only |
 | `bun run build` | Production build |
 | `bun run lint` | Check lint and formatting with Biome |
 | `bun run typecheck` | TypeScript |
