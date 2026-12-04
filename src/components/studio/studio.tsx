@@ -158,7 +158,7 @@ export function Studio({ actions }: { actions: StudioActions }) {
 
   return (
     <main className="grid min-h-dvh lg:h-dvh lg:grid-cols-[minmax(22rem,2fr)_3fr]">
-      <section className="flex min-h-0 flex-col border-divider lg:border-r">
+      <section className="flex min-h-0 flex-col bg-primary">
         <header className="flex flex-wrap items-center gap-3 border-b border-divider p-4">
           <Image src="/icon.svg" alt="" width={40} height={40} unoptimized priority />
           <h1 className="flex-1 text-xl font-light tracking-tight">{t.title}</h1>
@@ -269,7 +269,11 @@ export function Studio({ actions }: { actions: StudioActions }) {
         )}
       </section>
 
-      <section aria-label={t.preview} className="flex min-h-[80dvh] flex-col gap-3 p-4 lg:min-h-0">
+      {/* A lighter ground than the chat: the two sides are not the same place. */}
+      <section
+        aria-label={t.preview}
+        className="flex min-h-[80dvh] flex-col gap-3 border-accent/40 border-t-2 bg-tertiary p-4 lg:min-h-0 lg:border-t-0 lg:border-l-2"
+      >
         {ready && editing === chat.id ? (
           <Editor
             key={`${chat.id}-${chat.revision}`}
